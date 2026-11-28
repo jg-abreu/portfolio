@@ -39,3 +39,6 @@ src/data/link-page.json
 src/data/link-page.json.tmp
 src/assets/recommendations-generated/
 src/assets/projects-generated/
+
+# Graphify (grafo local do código)
+graphify-out/

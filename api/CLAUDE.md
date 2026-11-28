@@ -111,4 +111,4 @@ On Windows PowerShell use `.\mvnw.cmd`. Docker must be running: it hosts the loc
 
 ## Session context
 
-Use only Google Drive for Second Brain notes; the retired Obsidian app and MCP are not session prerequisites. Read the original `CLAUDE.local.md` for the local Drive path, then the transition, universal rules and project Status. Update Status and Log at an authorized session close, and the transition when passing the baton. Keep historical entries intact.
+Project notes live in João's Obsidian vault (ai-brain, synced through Google Drive). Read `CLAUDE.local.md` for the local vault path and the session-close steps, then the vault's `CLAUDE.md` and this project's status note. At an authorized session close, update the project status note. Session history is captured automatically by ai-memory, so there is no separate log or transition note.
