@@ -1,7 +1,11 @@
 # Portfolio
 
 [![Deploy](https://github.com/jg-abreu/portfolio/actions/workflows/deploy.yml/badge.svg)](https://github.com/jg-abreu/portfolio/actions/workflows/deploy.yml)
+[![API CI](https://github.com/jg-abreu/portfolio/actions/workflows/api-ci.yml/badge.svg)](https://github.com/jg-abreu/portfolio/actions/workflows/api-ci.yml)
 [![Website](https://img.shields.io/badge/live-joaoabreu.dev-6F8CFF)](https://joaoabreu.dev)
+![Java 21](https://img.shields.io/badge/Java-21-ED8B00?logo=openjdk&logoColor=white)
+![Spring Boot 4.1](https://img.shields.io/badge/Spring_Boot-4.1-6DB33F?logo=springboot&logoColor=white)
+![PostgreSQL 18](https://img.shields.io/badge/PostgreSQL-18-4169E1?logo=postgresql&logoColor=white)
 ![Astro 7](https://img.shields.io/badge/Astro-7-BC52EE?logo=astro&logoColor=white)
 ![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6?logo=typescript&logoColor=white)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
@@ -12,11 +16,14 @@ A recruiter spends a few seconds on a portfolio, and most portfolios are a templ
 
 **Live at [joaoabreu.dev](https://joaoabreu.dev)** · [Português](https://joaoabreu.dev/pt/) · Lighthouse 97–98 Performance and 100 Accessibility, Best Practices and SEO on the audited pages
 
+**Back-end:** a Spring Boot API in production since November 14, 2026, running as 2 instances behind nginx and Cloudflare, with 182 tests ([`api/`](api/))
+
 [![João Abreu, back-end developer, Java and Spring Boot, open to internships](public/og/og-en.png)](https://joaoabreu.dev)
 
 ## Contents
 
 - [Features](#features)
+- [Architecture](#architecture)
 - [How it is deployed](#how-it-is-deployed)
 - [Tech stack](#tech-stack)
 - [Running locally](#running-locally)
@@ -36,6 +43,21 @@ A recruiter spends a few seconds on a portfolio, and most portfolios are a templ
 - **Résumés in both languages**: English and Portuguese PDF résumés, matching the selected site language.
 - **Fast and accessible**: static HTML, JavaScript only where something moves, light and dark themes, and animations that turn off with `prefers-reduced-motion`.
 
+## Architecture
+
+```mermaid
+flowchart LR
+V[Visitor] --> CF[Cloudflare]
+CF --> N[nginx on AWS Lightsail]
+N --> S[Astro static site]
+N --> A1[API instance 1]
+N --> A2[API instance 2]
+A1 --> DB[(PostgreSQL 18)]
+A2 --> DB
+```
+
+The pages are static HTML served by nginx. The interactive parts (admin, contact form, visit counter, assistant and the GitHub profile card) call the Spring Boot API, which runs as two instances behind the same nginx, so one can restart without taking those features down. Modules, design decisions and routes: [`api/README.md`](api/README.md).
+
 ## How it is deployed
 
 ```
@@ -54,10 +76,11 @@ Server setup, from an empty instance to HTTPS, is documented step by step in [`d
 | Layer | Technologies |
 |---|---|
 | Front-end | Astro 7, TypeScript (strict), content collections, self-hosted Inter and JetBrains Mono |
-| Back-end | Spring Boot API in [`api/`](api/) for the admin, contact, visits, assistant and published content |
+| Back-end | Java 21, Spring Boot 4.1, Spring Security (GitHub OAuth with PKCE), Flyway, in [`api/`](api/): admin, contact, visits, assistant and published content |
+| Database | PostgreSQL 18 |
 | Data | GitHub REST API and contributions, DEV API (build only), Google Books |
 | Infrastructure | AWS Lightsail (Ubuntu 24.04), nginx, Cloudflare, GitHub Actions, rsync over SSH |
-| Testing | Node's built-in test runner, `astro check` |
+| Testing | Site: Node's built-in test runner, `astro check` · API: JUnit 5, Spring Security Test, Testcontainers (182 tests) |
 
 ## Running locally
 
