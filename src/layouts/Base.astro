@@ -248,7 +248,7 @@ Astro.csp?.insertStyleHash(`sha256-${createHash('sha256').update(fontFaces).dige
 					</ul>
 				</nav>
 			</div>
-			<p class="footer-note">© {rioDate().slice(0, 4)} João Abreu · {t('footer.note')}</p>
+			<p class="footer-note">© {rioDate().slice(0, 4)} João Abreu · {t('footer.note')} · <a href={getRelativeLocaleUrl(locale, 'privacy')}>{t('footer.privacy')}</a></p>
 			{!standalone && !visitsInPage && <VisitCounter locale={locale} />}
 		</footer>}
 		<script>
@@ -1105,6 +1105,10 @@ Astro.csp?.insertStyleHash(`sha256-${createHash('sha256').update(fontFaces).dige
 		border-top: 1px solid var(--line);
 		color: var(--fg-muted);
 		font-size: 0.8rem;
+	}
+
+	.footer-note a {
+		color: inherit;
 	}
 
 	@media (min-width: 48rem) {
