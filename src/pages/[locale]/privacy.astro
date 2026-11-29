@@ -1,0 +1,99 @@
+---
+import Base from '../../layouts/Base.astro';
+import { locales, useTranslations, type Locale } from '../../i18n/ui';
+import { getContacts, obfuscatedMailto } from '../../lib/content';
+
+export function getStaticPaths() {
+	return locales.map((locale) => ({ params: { locale } }));
+}
+
+const locale = Astro.params.locale as Locale;
+const t = useTranslations(locale);
+const email = (await getContacts()).find((c) => c.kind === 'email')?.address;
+const scopes = ['calendarlist', 'events', 'created', 'tasks'] as const;
+const userDataPolicy = 'https://developers.google.com/terms/api-services-user-data-policy';
+const permissions = 'https://myaccount.google.com/connections';
+---
+
+<Base title={`${t('privacy.title')} - João Abreu`} description={t('privacy.body')}>
+	<main id="main" class="page">
+		<header class="page-head">
+			<h1 data-split>{t('privacy.title')}</h1>
+			<p data-reveal>{t('privacy.body')}</p>
+		</header>
+
+		<div class="policy">
+			<section data-reveal aria-labelledby="jarvis-heading">
+				<h2 id="jarvis-heading">{t('privacy.jarvis.title')}</h2>
+				<p>{t('privacy.jarvis.what')}</p>
+				<p>{t('privacy.jarvis.access')}</p>
+				<ul>
+					{scopes.map((s) => <li>{t(`privacy.jarvis.scope.${s}`)}</li>)}
+				</ul>
+				<p>{t('privacy.jarvis.use')}</p>
+				<p>{t('privacy.jarvis.storage')}</p>
+				<p>{t('privacy.jarvis.share')}</p>
+				<p>
+					{t('privacy.jarvis.limited')} <a href={userDataPolicy}>{t('privacy.jarvis.limitedLink')}</a>.
+				</p>
+				<p>
+					{t('privacy.jarvis.revoke')} <a href={permissions}>{t('privacy.jarvis.revokeLink')} ↗</a>
+				</p>
+			</section>
+
+			<section data-reveal style="--d: 120ms" aria-labelledby="site-heading">
+				<h2 id="site-heading">{t('privacy.site.title')}</h2>
+				<ul>
+					<li>{t('contact.privacy')}</li>
+					<li>{t('privacy.site.visits')}</li>
+				</ul>
+			</section>
+
+			{
+				email && (
+					<p data-reveal class="contact">
+						{t('privacy.contact')} <Fragment set:html={obfuscatedMailto(email)} />
+					</p>
+				)
+			}
+		</div>
+	</main>
+</Base>
+
+<style>
+	.policy {
+		display: grid;
+		gap: 2.5rem;
+		max-width: 46rem;
+		padding-bottom: 2rem;
+	}
+
+	h2 {
+		margin: 0 0 1rem;
+		font-size: 1.15rem;
+	}
+
+	p,
+	li {
+		color: var(--fg-muted);
+		line-height: 1.65;
+	}
+
+	p {
+		margin: 0 0 1rem;
+	}
+
+	ul {
+		margin: 0 0 1rem;
+		padding-left: 1.25rem;
+	}
+
+	li + li {
+		margin-top: 0.4rem;
+	}
+
+	a,
+	.contact :global(a) {
+		color: var(--fg);
+	}
+</style>
