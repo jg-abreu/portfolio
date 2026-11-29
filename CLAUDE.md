@@ -117,7 +117,7 @@ src/
   pages/links.astro         short /links address: a static redirect to /en/links/ (noindex)
   pages/[locale]/links.astro  link-in-bio page (Base in bare mode) with the links published in the admin
   pages/404.astro           bilingual 404 (noindex); nginx should serve it with `error_page 404 /404.html`
-  pages/[locale]/           Home, Projects, Pipeline, Blog, Recommendations, Resume and Contact, generated for every locale
+  pages/[locale]/           Home, Projects, Pipeline, Blog, Recommendations, Resume, Contact and Privacy, generated for every locale
   pages/[locale]/projects/[id].astro  page for every listed project (problem, decisions, result, case study)
   pages/[locale]/blog/[slug].astro  internal static article reader; EN/PT UI, original published Markdown
 scripts/blog-snapshot.ts    fetches full DEV article bodies after the metadata snapshot; bounded downloads,
