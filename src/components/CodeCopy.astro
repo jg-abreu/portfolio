@@ -1,0 +1,46 @@
+---
+// A command or text to paste, with a copy button (scripts/copy-code.ts shows it when it can work).
+interface Props {
+	code: string;
+	copy: string;
+	copied: string;
+}
+
+const { code, copy, copied } = Astro.props;
+---
+
+<div class="copyable">
+	<pre><code>{code}</code></pre>
+	<button class="btn btn-ghost" type="button" data-copy data-copied={copied} hidden>{copy}</button>
+</div>
+
+<style>
+	.copyable {
+		position: relative;
+		display: flex;
+		align-items: flex-start;
+		gap: 0.5rem;
+		margin: 0.75rem 0 0;
+		padding: 0.6rem 0.6rem 0.6rem 1rem;
+		background: var(--surface-2);
+		border: 1px solid var(--line);
+		border-radius: 0.6rem;
+	}
+
+	pre {
+		flex: 1;
+		min-width: 0;
+		margin: 0;
+		padding-block: 0.35rem;
+		overflow-x: auto;
+		font-family: var(--font-mono);
+		font-size: 0.85rem;
+		line-height: 1.6;
+		white-space: pre-wrap;
+		overflow-wrap: anywhere;
+	}
+
+	button {
+		flex: none;
+	}
+</style>

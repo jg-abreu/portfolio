@@ -1,0 +1,149 @@
+---
+// The Claude plugins I built: one card per plugin (what it is, links to its page and to the install
+// steps) and a note on how the two work together. Each plugin has its own page, /plugins/<slug>/.
+import { getRelativeLocaleUrl } from 'astro:i18n';
+import Base from '../../../layouts/Base.astro';
+import { locales, type Locale } from '../../../i18n/ui';
+import { pluginUi } from '../../../i18n/plugins';
+import { plugins, repoUrl } from '../../../lib/plugins';
+
+export function getStaticPaths() {
+	return locales.map((locale) => ({ params: { locale } }));
+}
+
+const locale = Astro.params.locale as Locale;
+const { labels, plugins: copy } = pluginUi[locale];
+---
+
+<Base title={`${labels.title} - João Abreu`} description={labels.description}>
+	<main id="main" class="page">
+		<header class="page-head">
+			<h1 data-split>{labels.title}</h1>
+			<p data-reveal>{labels.description}</p>
+			<p data-reveal class="lang"><span class="badge">{labels.language}</span></p>
+		</header>
+
+		<ul class="grid plugins">
+			{
+				plugins.map((plugin, i) => {
+					const text = copy[plugin.slug];
+					const page = getRelativeLocaleUrl(locale, `plugins/${plugin.slug}/`);
+					return (
+						<li class="card plugin" data-reveal style={`--d: ${i * 100}ms`}>
+							<div class="top">
+								<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+									<path d={plugin.icon} />
+								</svg>
+								<h2>
+									<a href={page}>{text.title}</a>
+								</h2>
+							</div>
+							<p class="muted">{text.summary}</p>
+							<p class="cmd">
+								<code>/{plugin.name}</code>
+							</p>
+							<p class="actions">
+								<a class="btn btn-primary" href={`${page}#install`}>
+									{labels.install}
+								</a>
+								<a class="btn" href={page}>
+									{labels.details}
+								</a>
+								<a class="btn btn-ghost" href={repoUrl(plugin)} aria-label={`${labels.github}: ${text.title}`}>
+									{labels.github} ↗
+								</a>
+							</p>
+						</li>
+					);
+				})
+			}
+		</ul>
+
+		<section class="band together" data-reveal aria-labelledby="together-heading">
+			<div class="band-head">
+				<h2 id="together-heading">{labels.together}</h2>
+			</div>
+			<p class="muted">{labels.togetherBody}</p>
+		</section>
+	</main>
+</Base>
+
+<script>
+	import '../../../scripts/card-glow';
+</script>
+
+<style>
+	.lang {
+		margin-top: 1rem;
+	}
+
+	.plugins {
+		grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr));
+	}
+
+	.plugin {
+		display: flex;
+		flex-direction: column;
+		gap: 0.75rem;
+	}
+
+	.top {
+		display: flex;
+		align-items: center;
+		gap: 0.75rem;
+	}
+
+	.icon {
+		flex: none;
+		width: 1.5rem;
+		height: 1.5rem;
+		fill: none;
+		stroke: var(--brand);
+		stroke-width: 1.75;
+		stroke-linecap: round;
+		stroke-linejoin: round;
+	}
+
+	h2 {
+		margin: 0;
+		font-size: 1.25rem;
+		letter-spacing: -0.02em;
+	}
+
+	h2 a {
+		color: var(--fg);
+		text-decoration: none;
+	}
+
+	h2 a:hover {
+		text-decoration: underline;
+	}
+
+	.plugin p {
+		margin: 0;
+		line-height: 1.6;
+	}
+
+	.cmd code {
+		font-family: var(--font-mono);
+		font-size: 0.85rem;
+		color: var(--fg-muted);
+	}
+
+	.plugin .actions {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.5rem;
+		margin-top: auto;
+		padding-top: 0.5rem;
+	}
+
+	.together {
+		max-width: 46rem;
+	}
+
+	.together p {
+		margin: 0;
+		line-height: 1.65;
+	}
+</style>

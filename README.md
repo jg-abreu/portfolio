@@ -37,6 +37,7 @@ A recruiter spends a few seconds on a portfolio, and most portfolios are a templ
 - **Blog**: my [DEV](https://dev.to/joao_abreu) articles are fetched at build time and rendered as static pages, with unsafe Markdown, scripts and images filtered out ([details](docs/blog.md)).
 - **Projects**: a page for each project, managed from the admin and published as static pages.
 - **Recommendations**: books and other picks, with covers from Google Books ([details](docs/recommendations.md)).
+- **Plugins**: install pages for the two Claude plugins I built, [Método dos Poliglotas](https://github.com/jg-abreu/metodo-dos-poliglotas) and [Mentor de Carreira para Devs](https://github.com/jg-abreu/mentor-carreira-dev), with the steps for the Claude app and Claude Code.
 - **Contact and visits**: a contact form whose messages are saved before the visitor gets a confirmation, and an approximate visit counter that stores no IP addresses ([contact](docs/contact.md), [visits](docs/visits.md)).
 - **Private admin**: GitHub sign-in to edit projects, recommendations and my GitHub profile card without touching code. Publishing a change queues a rebuild of the static site ([details](docs/publication.md)).
 - **"How this site reaches you"**: the real deploy pipeline explained on the site itself, from commit to browser.
@@ -114,7 +115,7 @@ src/
   lib/                content checks, GitHub data validation, activity math
   scripts/            browser islands: live GitHub data, assistant, contact, admin, pipeline
   i18n/ui.ts          UI strings per language
-  pages/              home, projects, blog, recommendations, résumé, contact, admin
+  pages/              home, projects, plugins, blog, recommendations, résumé, contact, admin
 scripts/              build-time snapshots (GitHub, DEV, projects, recommendations), share images and tests
 deploy/               server documentation and nginx config
 docs/                 how each feature works

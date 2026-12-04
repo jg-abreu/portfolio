@@ -1,0 +1,383 @@
+---
+// One page per plugin, made for installing it: title and two buttons (install, GitHub), what it does,
+// what you can say to it, its main shortcuts, then the install steps for the Claude app (with the
+// screenshots from the plugin's README) and for Claude Code, and the limits from its README.
+import { Image } from 'astro:assets';
+import { getRelativeLocaleUrl } from 'astro:i18n';
+import Base from '../../../layouts/Base.astro';
+import CodeCopy from '../../../components/CodeCopy.astro';
+import { locales, type Locale } from '../../../i18n/ui';
+import { pluginUi } from '../../../i18n/plugins';
+import { plugins, repoUrl, type PluginSlug } from '../../../lib/plugins';
+
+export function getStaticPaths() {
+	return locales.flatMap((locale) => plugins.map((p) => ({ params: { locale, slug: p.slug } })));
+}
+
+const locale = Astro.params.locale as Locale;
+const plugin = plugins.find((p) => p.slug === (Astro.params.slug as PluginSlug))!;
+const { labels, plugins: copy } = pluginUi[locale];
+const text = copy[plugin.slug];
+const others = plugins.filter((p) => p.slug !== plugin.slug);
+const repo = repoUrl(plugin);
+const copyLabels = { copy: labels.copy, copied: labels.copied };
+---
+
+<Base title={`${text.title} - João Abreu`} description={text.tagline}>
+	<main id="main" class="page">
+		<article class="plugin">
+			<header class="page-head intro">
+				<a class="back" href={getRelativeLocaleUrl(locale, 'plugins/')}>← {labels.back}</a>
+				<div class="title-row">
+					<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+						<path d={plugin.icon} />
+					</svg>
+					<h1 data-split>{text.title}</h1>
+				</div>
+				<p data-reveal>{text.tagline}</p>
+				<p data-reveal class="actions">
+					<a class="btn btn-primary" href="#install">{labels.install}</a>
+					<a class="btn" href={repo}>{labels.github} ↗</a>
+				</p>
+				<p data-reveal class="lang"><span class="badge">{labels.language}</span></p>
+			</header>
+
+			<section class="band" data-reveal aria-labelledby="features-heading">
+				<div class="band-head">
+					<h2 id="features-heading">{labels.features}</h2>
+				</div>
+				<ul class="features">
+					{text.features.map((f) => <li class="card">{f}</li>)}
+				</ul>
+			</section>
+
+			<div class="band usage">
+				<section data-reveal aria-labelledby="examples-heading">
+					<div class="band-head">
+						<h2 id="examples-heading">{labels.examples}</h2>
+						<p>{labels.examplesNote}</p>
+					</div>
+					<ul class="examples">
+						{text.examples.map((e) => <li>“{e}”</li>)}
+					</ul>
+				</section>
+
+				<section data-reveal style="--d: 120ms" aria-labelledby="shortcuts-heading">
+					<div class="band-head">
+						<h2 id="shortcuts-heading">{labels.shortcuts}</h2>
+						<p>{labels.shortcutsNote.replace('{name}', plugin.name)}</p>
+					</div>
+					<dl class="shortcuts">
+						{
+							text.shortcuts.map((s) => (
+								<div>
+									<dt>
+										<code>{s.command}</code>
+									</dt>
+									<dd>{s.what}</dd>
+								</div>
+							))
+						}
+					</dl>
+				</section>
+			</div>
+
+			<section id="install" class="band install" aria-labelledby="install-heading">
+				<div class="band-head">
+					<h2 id="install-heading">{labels.installTitle}</h2>
+				</div>
+
+				<div class="card how">
+					<h3>
+						{labels.appTitle} <span class="badge">{labels.appRecommended}</span>
+					</h3>
+					<p class="muted">{labels.appBefore}</p>
+					<ol class="steps">
+						{
+							text.appSteps.map((step, i) => (
+								<li>
+									<span class="num" aria-hidden="true">
+										{i + 1}
+									</span>
+									<div class="step">
+										<p>
+											<span class="visually-hidden">{labels.step.replace('{n}', String(i + 1))}: </span>
+											{step.text}
+										</p>
+										{step.code && <CodeCopy code={step.code} {...copyLabels} />}
+										{step.shot && (
+											<Image
+												class="shot"
+												src={plugin.shots[step.shot]}
+												alt={step.shotAlt ?? ''}
+												widths={[640, 960, 1380]}
+												sizes="(min-width: 52rem) 40rem, 100vw"
+											/>
+										)}
+									</div>
+								</li>
+							))
+						}
+					</ol>
+				</div>
+
+				<div class="card how">
+					<h3>{labels.codeTitle}</h3>
+					<CodeCopy code={plugin.codeCommands.join('\n')} {...copyLabels} />
+					<p class="muted note">{text.codeNote}</p>
+				</div>
+			</section>
+
+			<section class="band" data-reveal aria-labelledby="limits-heading">
+				<div class="band-head">
+					<h2 id="limits-heading">{labels.limits}</h2>
+				</div>
+				<ul class="limits">
+					{text.limits.map((l) => <li>{l}</li>)}
+				</ul>
+				<p class="meta muted">
+					{labels.license} · <a href={`${repo}/blob/main/CHANGELOG.md`}>{labels.changelog} ↗</a>
+				</p>
+			</section>
+
+			{
+				others.length > 0 && (
+					<aside class="band others" aria-labelledby="others-heading">
+						<div class="band-head">
+							<h2 id="others-heading">{labels.other}</h2>
+						</div>
+						<ul class="grid">
+							{others.map((o) => (
+								<li class="card other">
+									<a href={getRelativeLocaleUrl(locale, `plugins/${o.slug}/`)}>{copy[o.slug].title}</a>
+									<p class="muted">{copy[o.slug].summary}</p>
+								</li>
+							))}
+						</ul>
+					</aside>
+				)
+			}
+		</article>
+	</main>
+</Base>
+
+<script>
+	import '../../../scripts/copy-code';
+</script>
+
+<style>
+	.intro {
+		padding-bottom: 1.5rem;
+	}
+
+	.back {
+		display: inline-block;
+		margin-bottom: 1.5rem;
+		color: var(--fg-muted);
+		font-size: 0.9rem;
+		text-decoration: none;
+	}
+
+	.back:hover {
+		color: var(--fg);
+	}
+
+	.title-row {
+		display: flex;
+		align-items: center;
+		gap: 0.9rem;
+	}
+
+	.title-row .icon {
+		flex: none;
+		width: clamp(2rem, 5vw, 2.75rem);
+		height: clamp(2rem, 5vw, 2.75rem);
+	}
+
+	.icon {
+		fill: none;
+		stroke: var(--brand);
+		stroke-width: 1.75;
+		stroke-linecap: round;
+		stroke-linejoin: round;
+	}
+
+	.intro p {
+		max-width: 42rem;
+	}
+
+	.intro .actions {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.6rem;
+		margin-top: 1.5rem;
+	}
+
+	.intro .lang {
+		margin-top: 1rem;
+	}
+
+	.features {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr));
+		gap: 1rem;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.features li {
+		padding: 1.25rem;
+		line-height: 1.6;
+	}
+
+	.usage {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+		gap: 2.5rem;
+	}
+
+	.examples {
+		display: grid;
+		gap: 0.6rem;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.examples li {
+		padding: 0.7rem 1rem;
+		background: var(--surface-2);
+		border: 1px solid var(--line);
+		border-radius: 1rem 1rem 1rem 0.25rem;
+		line-height: 1.5;
+	}
+
+	.shortcuts {
+		display: grid;
+		gap: 0.85rem;
+		margin: 0;
+	}
+
+	.shortcuts dt code {
+		font-family: var(--font-mono);
+		font-size: 0.85rem;
+		color: var(--brand);
+	}
+
+	.shortcuts dd {
+		margin: 0.15rem 0 0;
+		color: var(--fg-muted);
+		line-height: 1.5;
+	}
+
+	.install {
+		display: grid;
+		gap: 1.25rem;
+		scroll-margin-top: calc(var(--header-height) + 1rem);
+	}
+
+	.install .band-head {
+		margin-bottom: 0;
+	}
+
+	.how h3 {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.6rem;
+		margin: 0 0 0.5rem;
+		font-size: 1.15rem;
+	}
+
+	.how > p {
+		margin: 0;
+		line-height: 1.6;
+	}
+
+	.steps {
+		display: grid;
+		gap: 1.75rem;
+		margin: 1.5rem 0 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.steps li {
+		display: grid;
+		grid-template-columns: 2rem 1fr;
+		gap: 0.9rem;
+	}
+
+	.num {
+		display: grid;
+		place-items: center;
+		width: 2rem;
+		height: 2rem;
+		background: var(--accent);
+		border-radius: 50%;
+		color: var(--on-accent);
+		font-size: 0.85rem;
+		font-weight: 600;
+	}
+
+	.step {
+		min-width: 0;
+	}
+
+	.step p {
+		margin: 0.3rem 0 0;
+		line-height: 1.6;
+	}
+
+	.step :global(.shot) {
+		display: block;
+		width: 100%;
+		max-width: 40rem;
+		height: auto;
+		margin-top: 0.9rem;
+		border: 1px solid var(--line);
+		border-radius: 0.6rem;
+	}
+
+	.note {
+		margin: 0.75rem 0 0;
+		font-size: 0.9rem;
+		line-height: 1.6;
+	}
+
+	.limits {
+		margin: 0;
+		padding-left: 1.25rem;
+		color: var(--fg-muted);
+		line-height: 1.65;
+	}
+
+	.limits li + li {
+		margin-top: 0.4rem;
+	}
+
+	.meta {
+		margin: 1.25rem 0 0;
+		font-size: 0.9rem;
+	}
+
+	.meta a {
+		color: var(--fg);
+	}
+
+	.other a {
+		color: var(--fg);
+		font-weight: 600;
+		text-decoration: none;
+	}
+
+	.other a:hover {
+		text-decoration: underline;
+	}
+
+	.other p {
+		margin: 0.4rem 0 0;
+		line-height: 1.55;
+	}
+</style>
