@@ -10,7 +10,7 @@
   "scripts": {
     "test": "node --test scripts/*.test.ts",
     "dev": "astro dev",
-    "build": "npm run publications && npm run recommendations && npm run links && npm run snapshot && npm run blog && astro check && astro build",
+    "build": "npm run publications && npm run recommendations && npm run links && npm run snapshot && npm run blog && npm run patterns && astro check && astro build",
     "recommendations": "node scripts/recommendations-snapshot.ts",
     "links": "node scripts/links-snapshot.ts",
     "blog": "node scripts/blog-snapshot.ts",
@@ -19,7 +19,8 @@
     "check": "astro check",
     "preview": "astro preview",
     "astro": "astro",
-    "publications": "node scripts/project-publications.ts"
+    "publications": "node scripts/project-publications.ts",
+    "patterns": "node scripts/patterns-snapshot.ts"
   },
   "dependencies": {
     "@astrojs/sitemap": "^3.7.6",

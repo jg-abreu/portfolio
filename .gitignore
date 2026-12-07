@@ -8,6 +8,7 @@ src/data/blog-snapshot.json
 src/data/blog-snapshot.json.tmp
 src/data/project-publications.json
 src/data/project-publications.json.tmp
+src/data/patterns-index.json.tmp
 .codex-stage/
 
 # dependencies
