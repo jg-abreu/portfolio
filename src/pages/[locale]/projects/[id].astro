@@ -7,6 +7,8 @@ import { locales, useTranslations, type Locale } from '../../../i18n/ui';
 import { getProjectEntry, getProjects } from '../../../lib/content';
 import { renderPublicationMarkdown } from '../../../lib/publication-markdown';
 import { projectCover } from '../../../lib/covers';
+import { parsePatternsIndex, patternUrl, patternsForProject } from '../../../lib/patterns';
+import patternsIndex from '../../../data/patterns-index.json';
 
 // One page per locale for every listed project (not the "signal" ones, which have no case study),
 // modeled on developer.org.tr: title and GitHub button, then Problem, Decisions and Result side by
@@ -28,6 +30,10 @@ const Content = project.publicationBody === undefined ? (await render(await getP
 const publicationHtml = project.publicationBody === undefined ? '' : renderPublicationMarkdown(project.publicationBody);
 
 const cover = projectCover(project.cover);
+// Pages of patterns.joaoabreu.dev drawn from this project, linked in the reader's language.
+const index = parsePatternsIndex(patternsIndex);
+if (index === null) throw new Error('src/data/patterns-index.json is malformed; run npm run patterns');
+const patterns = patternsForProject(index, project.id);
 ---
 
 <Base title={`${project.title} - João Abreu`} description={project.tagline}>
@@ -77,6 +83,25 @@ const cover = projectCover(project.cover);
 					<p>{project.result}</p>
 				</section>
 			</div>
+
+			{
+				patterns.length > 0 && (
+					<section class="patterns" aria-labelledby="patterns-heading" data-reveal>
+						<h2 id="patterns-heading">{t('projects.patternsUsed')}</h2>
+						<p class="patterns-hint">{t('projects.patternsHint')}</p>
+						<ul>
+							{patterns.map((p) => (
+								<li>
+									<a href={patternUrl(locale, p.slug)}>
+										<span class="pattern-kind">{t(p.kind === 'pattern' ? 'projects.kind.pattern' : 'projects.kind.systemDesign')}</span>
+										<span class="pattern-title">{p.title[locale]} ↗</span>
+									</a>
+								</li>
+							))}
+						</ul>
+					</section>
+				)
+			}
 
 			{
 				project.caseStudy && (
@@ -223,6 +248,63 @@ const cover = projectCover(project.cover);
 		.summary {
 			grid-template-columns: 1fr 1.4fr 1fr;
 		}
+	}
+
+	.patterns {
+		margin-top: 1rem;
+		padding: 1.25rem;
+		background: var(--surface);
+		border: 1px solid var(--line);
+		border-radius: 0.75rem;
+	}
+
+	.patterns h2 {
+		margin: 0;
+		font-size: 1rem;
+	}
+
+	.patterns-hint {
+		margin: 0.35rem 0 1rem;
+		color: var(--fg-muted);
+		font-size: 0.88rem;
+	}
+
+	.patterns ul {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.6rem;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.patterns a {
+		display: grid;
+		gap: 0.1rem;
+		padding: 0.55rem 0.85rem;
+		background: var(--surface-2);
+		border: 1px solid var(--line);
+		border-radius: 0.5rem;
+		color: var(--fg);
+		text-decoration: none;
+	}
+
+	.patterns a:hover,
+	.patterns a:focus-visible {
+		border-color: var(--brand);
+	}
+
+	.pattern-kind {
+		color: var(--fg-muted);
+		font-size: 0.7rem;
+		font-weight: 600;
+		letter-spacing: 0.06em;
+		text-transform: uppercase;
+	}
+
+	.pattern-title {
+		font-size: 0.92rem;
+		font-weight: 600;
 	}
 
 	.study {

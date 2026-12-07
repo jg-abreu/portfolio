@@ -1,0 +1,146 @@
+[
+  {
+    "slug": "observer",
+    "kind": "pattern",
+    "title": {
+      "pt": "Observer",
+      "en": "Observer"
+    },
+    "projects": [
+      {
+        "repo": "portfolio",
+        "portfolioId": "portfolio-api"
+      }
+    ]
+  },
+  {
+    "slug": "strategy",
+    "kind": "pattern",
+    "title": {
+      "pt": "Strategy",
+      "en": "Strategy"
+    },
+    "projects": [
+      {
+        "repo": "portfolio",
+        "portfolioId": "portfolio-api"
+      }
+    ]
+  },
+  {
+    "slug": "chain-of-responsibility",
+    "kind": "pattern",
+    "title": {
+      "pt": "Chain of Responsibility",
+      "en": "Chain of Responsibility"
+    },
+    "projects": [
+      {
+        "repo": "tutoring-management-system",
+        "portfolioId": "tutoring-management-system"
+      },
+      {
+        "repo": "portfolio",
+        "portfolioId": "portfolio-api"
+      }
+    ]
+  },
+  {
+    "slug": "state",
+    "kind": "pattern",
+    "title": {
+      "pt": "State",
+      "en": "State"
+    },
+    "projects": [
+      {
+        "repo": "tutoring-management-system",
+        "portfolioId": "tutoring-management-system"
+      }
+    ]
+  },
+  {
+    "slug": "repository",
+    "kind": "pattern",
+    "title": {
+      "pt": "Repository",
+      "en": "Repository"
+    },
+    "projects": [
+      {
+        "repo": "tutoring-management-system",
+        "portfolioId": "tutoring-management-system"
+      }
+    ]
+  },
+  {
+    "slug": "rate-limiter",
+    "kind": "system-design",
+    "title": {
+      "pt": "Rate limiter",
+      "en": "Rate limiter"
+    },
+    "projects": [
+      {
+        "repo": "portfolio",
+        "portfolioId": "portfolio-api"
+      }
+    ]
+  },
+  {
+    "slug": "db-queue-retry",
+    "kind": "system-design",
+    "title": {
+      "pt": "Fila no banco com retry",
+      "en": "Database queue with retry"
+    },
+    "projects": [
+      {
+        "repo": "portfolio",
+        "portfolioId": "portfolio-api"
+      }
+    ]
+  },
+  {
+    "slug": "scheduled-cache",
+    "kind": "system-design",
+    "title": {
+      "pt": "Cache agendado",
+      "en": "Scheduled cache"
+    },
+    "projects": [
+      {
+        "repo": "portfolio",
+        "portfolioId": "portfolio-api"
+      }
+    ]
+  },
+  {
+    "slug": "waitlist-promotion",
+    "kind": "system-design",
+    "title": {
+      "pt": "Lista de espera com promoção",
+      "en": "Waitlist with promotion"
+    },
+    "projects": [
+      {
+        "repo": "tutoring-management-system",
+        "portfolioId": "tutoring-management-system"
+      }
+    ]
+  },
+  {
+    "slug": "deploy",
+    "kind": "system-design",
+    "title": {
+      "pt": "Deploy de site estático com API atrás de proxy",
+      "en": "Static site deploy with an API behind a proxy"
+    },
+    "projects": [
+      {
+        "repo": "portfolio",
+        "portfolioId": "portfolio-api"
+      }
+    ]
+  }
+]
