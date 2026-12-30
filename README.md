@@ -14,7 +14,9 @@ A recruiter spends a few seconds on a portfolio, and most portfolios are a templ
 
 **joaoabreu.dev** is my bilingual (EN/PT) portfolio: a static Astro site that shows real, current GitHub activity, publishes my DEV articles as its own pages, lets visitors ask an AI assistant about me and runs on a server I set up myself. The interactive parts come from my Spring Boot API in [`api/`](api/).
 
-**Live at [joaoabreu.dev](https://joaoabreu.dev)** · [Português](https://joaoabreu.dev/pt/) · Lighthouse 97–98 Performance and 100 Accessibility, Best Practices and SEO on the audited pages
+**Live:** [joaoabreu.dev](https://joaoabreu.dev) · [Português](https://joaoabreu.dev/pt/) · **Stack:** Astro 7 · TypeScript · Java 21 · Spring Boot 4.1 · PostgreSQL 18
+
+**Lighthouse:** 97–98 Performance and 100 Accessibility, Best Practices and SEO on the audited pages
 
 **Back-end:** a Spring Boot API in production since November 14, 2026, running as 2 instances behind nginx and Cloudflare, with 182 tests ([`api/`](api/))
 
@@ -22,14 +24,13 @@ A recruiter spends a few seconds on a portfolio, and most portfolios are a templ
 
 ## Contents
 
-- [Features](#features)
-- [Architecture](#architecture)
-- [How it is deployed](#how-it-is-deployed)
-- [Tech stack](#tech-stack)
-- [Running locally](#running-locally)
-- [Project structure](#project-structure)
+- [What it does](#what-it-does)
+- [Run it](#run-it)
+- [How it is built](#how-it-is-built)
+- [What broke and what I learned](#what-broke-and-what-i-learned)
+- [Tests](#tests)
 
-## Features
+## What it does
 
 - **Live GitHub data, never fake**: contributions, repositories and a year heatmap are loaded in the browser on top of a snapshot taken at build time, so the page is complete even if the GitHub API is down. An algorithm practice section links to my solutions and profiles.
 - **Bilingual**: English and Portuguese (`/en/`, `/pt/`), with `hreflang`, per-language share images and locale-aware dates and numbers. The build fails if the Portuguese strings drift from the English ones.
@@ -44,46 +45,7 @@ A recruiter spends a few seconds on a portfolio, and most portfolios are a templ
 - **Résumés in both languages**: English and Portuguese PDF résumés, matching the selected site language.
 - **Fast and accessible**: static HTML, JavaScript only where something moves, light and dark themes, and animations that turn off with `prefers-reduced-motion`.
 
-## Architecture
-
-```mermaid
-flowchart LR
-V[Visitor] --> CF[Cloudflare]
-CF --> N[nginx on AWS Lightsail]
-N --> S[Astro static site]
-N --> A1[API instance 1]
-N --> A2[API instance 2]
-A1 --> DB[(PostgreSQL 18)]
-A2 --> DB
-```
-
-The pages are static HTML served by nginx. The interactive parts (admin, contact form, visit counter, assistant and the GitHub profile card) call the Spring Boot API, which runs as two instances behind the same nginx, so one can restart without taking those features down. Modules, design decisions and routes: [`api/README.md`](api/README.md).
-
-## How it is deployed
-
-```
-merge to main · daily 06:00 (Rio) · manual run
-  → GitHub Actions: npm ci → npm run build (fresh GitHub, DEV and content snapshots)
-  → rsync over SSH as a deploy user without sudo (pinned host key)
-  → AWS Lightsail · Ubuntu 24.04 · nginx (cache rules, security headers)
-  → Cloudflare: DNS, CDN, HTTPS Full (strict) with an origin certificate
-  → your browser
-```
-
-Server setup, from an empty instance to HTTPS, is documented step by step in [`deploy/README.md`](deploy/README.md); the nginx site is [`deploy/nginx/portfolio.conf`](deploy/nginx/portfolio.conf) and the pipeline is [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml). The API runs on the same server, behind the same nginx; see [`api/PRODUCTION.md`](api/PRODUCTION.md).
-
-## Tech stack
-
-| Layer | Technologies |
-|---|---|
-| Front-end | Astro 7, TypeScript (strict), content collections, self-hosted Inter and JetBrains Mono |
-| Back-end | Java 21, Spring Boot 4.1, Spring Security (GitHub OAuth with PKCE), Flyway, in [`api/`](api/): admin, contact, visits, assistant and published content |
-| Database | PostgreSQL 18 |
-| Data | GitHub REST API and contributions, DEV API (build only), Google Books |
-| Infrastructure | AWS Lightsail (Ubuntu 24.04), nginx, Cloudflare, GitHub Actions, rsync over SSH |
-| Testing | Site: Node's built-in test runner, `astro check` · API: JUnit 5, Spring Security Test, Testcontainers (182 tests) |
-
-## Running locally
+## Run it
 
 Requires [Node.js](https://nodejs.org/) 22.22 or newer.
 
@@ -106,7 +68,48 @@ Then open **http://localhost:4321** (it redirects to `/en/`). The public pages w
 
 Set `GITHUB_TOKEN` before building for a higher GitHub API rate limit (the deploy workflow does this). Publishing content from the API is covered in [`docs/publication.md`](docs/publication.md).
 
-## Project structure
+## How it is built
+
+### Architecture
+
+```mermaid
+flowchart LR
+V[Visitor] --> CF[Cloudflare]
+CF --> N[nginx on AWS Lightsail]
+N --> S[Astro static site]
+N --> A1[API instance 1]
+N --> A2[API instance 2]
+A1 --> DB[(PostgreSQL 18)]
+A2 --> DB
+```
+
+The pages are static HTML served by nginx. The interactive parts (admin, contact form, visit counter, assistant and the GitHub profile card) call the Spring Boot API, which runs as two instances behind the same nginx, so one can restart without taking those features down. Modules, design decisions and routes: [`api/README.md`](api/README.md).
+
+### How it is deployed
+
+```
+merge to main · daily 06:00 (Rio) · manual run
+  → GitHub Actions: npm ci → npm run build (fresh GitHub, DEV and content snapshots)
+  → rsync over SSH as a deploy user without sudo (pinned host key)
+  → AWS Lightsail · Ubuntu 24.04 · nginx (cache rules, security headers)
+  → Cloudflare: DNS, CDN, HTTPS Full (strict) with an origin certificate
+  → your browser
+```
+
+Server setup, from an empty instance to HTTPS, is documented step by step in [`deploy/README.md`](deploy/README.md); the nginx site is [`deploy/nginx/portfolio.conf`](deploy/nginx/portfolio.conf) and the pipeline is [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml). The API runs on the same server, behind the same nginx; see [`api/PRODUCTION.md`](api/PRODUCTION.md).
+
+### Tech stack
+
+| Layer | Technologies |
+|---|---|
+| Front-end | Astro 7, TypeScript (strict), content collections, self-hosted Inter and JetBrains Mono |
+| Back-end | Java 21, Spring Boot 4.1, Spring Security (GitHub OAuth with PKCE), Flyway, in [`api/`](api/): admin, contact, visits, assistant and published content |
+| Database | PostgreSQL 18 |
+| Data | GitHub REST API and contributions, DEV API (build only), Google Books |
+| Infrastructure | AWS Lightsail (Ubuntu 24.04), nginx, Cloudflare, GitHub Actions, rsync over SSH |
+| Testing | Site: Node's built-in test runner, `astro check` · API: JUnit 5, Spring Security Test, Testcontainers (182 tests) |
+
+### Project structure
 
 ```
 src/
@@ -122,16 +125,33 @@ docs/                 how each feature works
 public/               favicons, share images, résumé PDFs (cv/), robots.txt
 ```
 
-## Built with Claude Code
+### Built with Claude Code
 
 The code and configuration files are written with [Claude Code](https://claude.com/claude-code), following the public rules in [`CLAUDE.md`](CLAUDE.md). The architecture and design decisions are mine, and the server itself (instance, SSH, users, nginx, Cloudflare, secrets) was set up by hand, one command at a time.
+
+## What broke and what I learned
+
+| Problem | Cause | Fix | Lesson |
+| --- | --- | --- | --- |
+| The assistant and contact rate limits treated every visitor as one | They keyed on the connection's address, which behind Docker is the same gateway for everyone | The key is `CF-Connecting-IP`, trusted only when the request comes through the configured nginx proxy and a Cloudflare edge | Behind a proxy, check whose address you are counting |
+| A solution committed at 23:39 in Rio counted for the next day and broke the practice streak | Practice days were counted in UTC | Practice days and the streak's "today" use the Rio calendar, like the rest of the site | Choose one timezone for the whole site and use it everywhere |
+| LinkedIn and WhatsApp kept showing the old share image | The `og:image` address never changed, so they served the preview they had cached | The URL carries the image's hash, so a new image gets a new address | A file that other sites cache needs a new address when it changes |
+
+## Tests
+
+```bash
+npm test
+```
+
+The site's suite runs on Node's built-in test runner, and `npm run build` type-checks with `astro check`. The build fails if the Portuguese strings drift from the English ones.
+
+The API has 182 tests, with JUnit 5, Spring Security Test and Testcontainers. How to run them: [`api/README.md`](api/README.md).
 
 ## License
 
 Released under the [MIT License](LICENSE).
 
-## Author
+---
+[João Abreu](https://joaoabreu.dev) · Back-end · Java · Spring Boot
 
-**João Abreu**: back-end developer and Computer Science student in Rio de Janeiro, Brazil.
-
-[Website](https://joaoabreu.dev) · [GitHub](https://github.com/jg-abreu) · [LinkedIn](https://www.linkedin.com/in/jo%C3%A3o-abreuuu) · jgabreudev@gmail.com
+Computer Science student in Rio de Janeiro, Brazil · [GitHub](https://github.com/jg-abreu) · [LinkedIn](https://www.linkedin.com/in/jo%C3%A3o-abreuuu) · jgabreudev@gmail.com
