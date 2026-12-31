@@ -14,10 +14,10 @@ export function getStaticPaths() {
 const locale = Astro.params.locale as Locale;
 const labels = recommendationUi[locale];
 const { sections } = getRecommendations();
-const images = import.meta.glob<{ default: ImageMetadata }>('../../assets/recommendations-generated/*.png', { eager: true });
-const preview = (section: PublicSection) => section.items.filter(item => item.data.googleBooksId || item.data.imageKey).slice(0, 4)
-  .map(({ data }) => data.googleBooksId ? { src: bookCoverUrl(data.googleBooksId) }
-    : { image: images[`../../assets/recommendations-generated/${data.imageKey}`]?.default });
+const images = import.meta.glob<{ default: ImageMetadata }>('../../assets/recommendations/*.png', { eager: true });
+const preview = (section: PublicSection) => section.items.filter(item => item.googleBooksId || item.image).slice(0, 4)
+  .map(data => data.googleBooksId ? { src: bookCoverUrl(data.googleBooksId) }
+    : { image: images[`../../assets/recommendations/${data.image}`]?.default });
 const count = (section: PublicSection) => {
   const n = section.items.length;
   const [one, many] = section.kind === 'BOOKS' ? [labels.booksOne, labels.booksMany] : [labels.itemsOne, labels.itemsMany];

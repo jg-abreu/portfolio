@@ -100,14 +100,14 @@ const limitText = t('lb.sim.limits').replace('{visitor}', String(limits.perVisit
     background: var(--surface); text-align: center; }
   .box strong { font-family: var(--font-mono); font-size: 1.2rem; color: var(--fg); }
   .box.api strong { color: var(--brand); }
-  .box.limited strong { color: #ef4444; }
-  .box small { color: #ef4444; font-size: .75rem; }
+  .box.limited strong { color: var(--error); }
+  .box small { color: var(--error); font-size: .75rem; }
   .box.off { opacity: .45; }
   .box.source { padding-block: 1.4rem; font-weight: 600; }
   .lb-stage :global(.dot) { position: absolute; top: 0; left: 0; width: 8px; height: 8px; margin: -4px 0 0 -4px; border-radius: 50%;
     background: var(--brand); pointer-events: none; opacity: 0; will-change: transform, opacity; }
-  .lb-stage :global(.dot.cache) { background: #22c55e; }
-  .lb-stage :global(.dot.limited) { background: #ef4444; }
+  .lb-stage :global(.dot.cache) { background: var(--fg-muted); }
+  .lb-stage :global(.dot.limited) { background: var(--error); }
   @media (max-width: 40rem) {
     .lb-stage { padding: .6rem; }
     .box { padding: .55rem .4rem; font-size: .75rem; }

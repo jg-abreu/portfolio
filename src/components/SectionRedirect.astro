@@ -1,0 +1,29 @@
+---
+// A list that became a section of the home page: its old address sends the visitor there.
+// The site is static, so this is a page that redirects, like src/pages/links.astro.
+import { getAbsoluteLocaleUrl, getRelativeLocaleUrl } from 'astro:i18n';
+import { localeTags, type Locale } from '../i18n/ui';
+
+interface Props {
+	locale: Locale;
+	/** The id of the section on the home page; empty for the top of the page. */
+	section: string;
+}
+
+const { locale, section } = Astro.props;
+const target = section ? `${getRelativeLocaleUrl(locale)}#${section}` : getRelativeLocaleUrl(locale);
+---
+
+<!doctype html>
+<html lang={localeTags[locale]}>
+	<head>
+		<meta charset="utf-8" />
+		<title>João Abreu</title>
+		<meta name="robots" content="noindex" />
+		<link rel="canonical" href={getAbsoluteLocaleUrl(locale)} />
+		<meta http-equiv="refresh" content={`0;url=${target}`} />
+	</head>
+	<body>
+		<a href={target}>joaoabreu.dev{target}</a>
+	</body>
+</html>

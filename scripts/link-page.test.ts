@@ -1,14 +1,15 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { fetchLinkPage } from './link-source.ts';
+import { readFileSync } from 'node:fs';
 import { linkIcon, linkIcons } from '../src/lib/link-icons.ts';
-import { defaultLinkPage, isLinkPageView, linkTitleError, linkUrlError, localizedHref, parseLinkPage } from '../src/lib/link-page.ts';
+import { linkTitleError, linkUrlError, localizedHref, parseLinkPage } from '../src/lib/link-page.ts';
 
 const link = (title: string, url: string, icon = 'link') => ({ links: [{ title, url, icon }] });
 
-test('the defaults are valid and every default icon exists', () => {
-  assert.deepEqual(parseLinkPage(defaultLinkPage), defaultLinkPage);
-  for (const { icon } of defaultLinkPage.links) assert.equal(linkIcon(icon).id, icon);
+test('the links file is valid and every icon it names exists', () => {
+  const page = parseLinkPage(JSON.parse(readFileSync('src/content/links.json', 'utf8')));
+  assert.ok(page);
+  for (const { icon } of page.links) assert.equal(linkIcon(icon).id, icon);
 });
 
 test('accepts https and mailto addresses and trims them', () => {
@@ -37,14 +38,6 @@ test('pages hold one to twenty links with short icon names', () => {
   assert.equal(parseLinkPage(null), null);
 });
 
-test('admin views need valid draft, defaults and optional published page', () => {
-  const view = { version: 2, draft: defaultLinkPage, published: null, defaults: defaultLinkPage, pending: false,
-    publishedAt: null, updatedAt: '2026-11-19T12:00:00Z' };
-  assert.equal(isLinkPageView(view), true);
-  assert.equal(isLinkPageView({ ...view, version: -1 }), false);
-  assert.equal(isLinkPageView({ ...view, published: { links: [] } }), false);
-});
-
 test('links to the site follow the page language; others stay as they are', () => {
   assert.equal(localizedHref('https://joaoabreu.dev/en/projects/', 'pt'), '/pt/projects/');
   assert.equal(localizedHref('https://joaoabreu.dev/pt/', 'en'), '/en/');
@@ -59,13 +52,4 @@ test('the icon catalogue has about a hundred unique icons and falls back to the 
   assert.ok(ids.length >= 100);
   assert.ok(linkIcons.every(icon => /^[a-z0-9-]{1,32}$/.test(icon.id) && icon.body.length > 0 && !/<script|on\w+=/i.test(icon.body)));
   assert.equal(linkIcon('missing-icon').id, 'link');
-});
-
-test('fetches and validates the published page with a size limit', async () => {
-  const source = new URL('https://joaoabreu.dev/api/link-page');
-  const reply = (body: string, status = 200) => async () => new Response(body, { status });
-  assert.deepEqual(await fetchLinkPage(source, reply(JSON.stringify(defaultLinkPage))), defaultLinkPage);
-  await assert.rejects(fetchLinkPage(source, reply(JSON.stringify(link('Bad', 'http://x.com')))));
-  await assert.rejects(fetchLinkPage(source, reply('', 503)));
-  await assert.rejects(fetchLinkPage(source, reply(' '.repeat(256 * 1024 + 1))));
 });

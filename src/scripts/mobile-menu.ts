@@ -2,7 +2,7 @@ const panel = document.querySelector<HTMLElement>('[data-mobile-menu]');
 const toggle = document.querySelector<HTMLButtonElement>('[data-mobile-menu-toggle]');
 
 if (panel && toggle && typeof panel.hidePopover === 'function') {
-  const phone = matchMedia('(max-width: 40rem)');
+  const phone = matchMedia('(max-width: 60rem)');
   const close = () => {
     if (panel.matches(':popover-open')) panel.hidePopover();
   };

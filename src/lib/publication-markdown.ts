@@ -1,8 +1,16 @@
 import { markdownToHast, type HastNode } from 'satteri';
-import { httpsUrl } from './project-publications.ts';
 
 const tags = new Set(['p', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'strong', 'em', 'del', 'blockquote',
   'ul', 'ol', 'li', 'pre', 'code', 'hr', 'br', 'a', 'table', 'thead', 'tbody', 'tr', 'th', 'td']);
+
+function httpsUrl(value: string): boolean {
+  try {
+    const url = new URL(value);
+    return url.protocol === 'https:' && !url.username && !url.password;
+  } catch {
+    return false;
+  }
+}
 
 function escape(value: string) {
   return value.replace(/[&<>"']/g, character => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[character]!);

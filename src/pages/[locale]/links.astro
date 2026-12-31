@@ -1,6 +1,7 @@
 ---
 import Base from '../../layouts/Base.astro';
 import LinkIcon from '../../components/LinkIcon.astro';
+import BrandMark from '../../components/BrandMark.astro';
 import VisitCounter from '../../components/VisitCounter.astro';
 import { locales, useTranslations, type Locale } from '../../i18n/ui';
 import { localizedHref } from '../../lib/link-page';
@@ -23,7 +24,7 @@ const links = getLinkPage().links.map((link) => ({
 <Base title={`${t('links.title')} - João Abreu`} description={t('links.description')} bare>
 	<main id="main" class="links-page">
 		<header class="intro">
-			<span class="mark" aria-hidden="true">JA</span>
+			<span class="mark" aria-hidden="true"><BrandMark /></span>
 			<h1>João Abreu</h1>
 			<p class="role">{t('home.role')}</p>
 			<p class="badges">
@@ -80,7 +81,7 @@ const links = getLinkPage().links.map((link) => ({
 		width: 4.5rem;
 		height: 4.5rem;
 		margin-bottom: 0.5rem;
-		background: linear-gradient(135deg, var(--brand-2), var(--accent) 55%, #6366f1);
+		background: var(--fg);
 		border-radius: 1.25rem;
 		color: var(--on-accent);
 		font-size: 1.6rem;

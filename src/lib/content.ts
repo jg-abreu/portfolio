@@ -2,7 +2,6 @@ import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { getCollection, type CollectionEntry } from 'astro:content';
 import { locales, type Locale } from '../i18n/ui';
-import { getProjectPublications } from './publication-content';
 
 type ProjectData = CollectionEntry<'projects'>['data'];
 type CopyData = CollectionEntry<'projectCopy'>['data'];
@@ -16,7 +15,8 @@ export type Project = ProjectData & {
 	decisions?: string[];
 	result?: string;
 	coverAlt?: string;
-	publicationBody?: string;
+	/** Markdown of the case study, when the project has one. */
+	body?: string;
 };
 
 export type Contact = CollectionEntry<'contacts'>['data'] & { id: string };
@@ -67,42 +67,15 @@ export async function getProjects(locale: Locale): Promise<Project[]> {
 	}
 	if (problems.length > 0) throw new Error(`Project content is inconsistent:\n- ${problems.join('\n- ')}`);
 
-	const published = getProjectPublications().projects;
-	for (const project of published) {
-		if (ids.has(project.slug)) throw new Error(`Published project conflicts with local content: ${project.slug}`);
-	}
-	const local: Project[] = projects
-		.map(({ id, data }) => ({
+	return projects
+		.map(({ id, data }): Project => ({
 			...data,
 			...copyByLocale.get(`${locale}/${id}`)!,
 			id,
 			repoUrl: `https://github.com/${GITHUB_USER}/${data.repo}`,
+			body: bodyByLocale.get(`${locale}/${id}`) || undefined,
 		}))
-		.sort((a, b) => a.order - b.order);
-	return [...local, ...published.map((project): Project => ({
-		id: project.slug,
-		repo: project.repositoryUrl.replace(/\/$/, '').split('/').pop()!,
-		repoUrl: project.repositoryUrl,
-		role: project.role.toLowerCase() as Project['role'],
-		order: project.displayOrder,
-		stack: project.stack.split(',').map(item => item.trim()).filter(Boolean),
-		homepage: project.liveUrl || undefined,
-		caseStudy: project[locale].body.trim().length > 0,
-		inProgress: project.inProgress,
-		cover: project.coverKey || undefined,
-		profiles: project.profiles.length ? project.profiles : undefined,
-		...project[locale],
-		coverAlt: project[locale].coverAlt || undefined,
-		decisions: project[locale].decisions.split('\n').map(item => item.trim()).filter(Boolean),
-		publicationBody: project[locale].body,
-	}))].sort((a, b) => a.order - b.order || a.id.localeCompare(b.id));
-}
-
-/** The text entry of a project in a locale, for rendering its case study body. */
-export async function getProjectEntry(locale: Locale, id: string): Promise<CollectionEntry<'projectCopy'>> {
-	const entry = (await getCollection('projectCopy')).find((c) => c.id === `${locale}/${id}`);
-	if (!entry) throw new Error(`missing src/content/projects/${locale}/${id}.md`);
-	return entry;
+		.sort((a, b) => a.order - b.order || a.id.localeCompare(b.id));
 }
 
 /** About text in the given locale; throws (failing the build) if any locale is missing its file. */

@@ -1,11 +1,10 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { defaultLinkPage, parseLinkPage, type LinkPage } from './link-page.ts';
+import { parseLinkPage, type LinkPage } from './link-page.ts';
 
+/** The links of /links, in src/content/links.json; a mistake in the file fails the build. */
 export function getLinkPage(): LinkPage {
-  const source = join(process.cwd(), 'src/data/link-page.json');
-  if (!existsSync(source)) return defaultLinkPage;
-  const page = parseLinkPage(JSON.parse(readFileSync(source, 'utf8')));
-  if (!page) throw new Error('Invalid link page snapshot');
+  const page = parseLinkPage(JSON.parse(readFileSync(join(process.cwd(), 'src/content/links.json'), 'utf8')));
+  if (!page) throw new Error('src/content/links.json is not a valid list of links');
   return page;
 }

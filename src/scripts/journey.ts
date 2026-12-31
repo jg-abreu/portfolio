@@ -16,6 +16,15 @@ const root = document.documentElement;
 const lang = root.lang || undefined;
 const pt = (lang ?? '').startsWith('pt');
 const journey = document.querySelector<HTMLElement>('[data-journey]');
+// On the home page all of this sits in a window that starts closed (components/DetailWindow.astro):
+// the packet is placed and the live readings are taken when the window opens.
+const host = journey?.closest('dialog') ?? null;
+const onOpen = (run: () => void) => {
+	if (!host) return;
+	new MutationObserver(() => {
+		if (host.open) run();
+	}).observe(host, { attributes: true, attributeFilter: ['open'] });
+};
 
 // ---------- 1. Scroll-driven packet ----------
 
@@ -47,8 +56,10 @@ if (journey && root.classList.contains('fx')) {
 
 	journey.dataset.ready = '';
 	update();
-	addEventListener('scroll', request, { passive: true });
+	// Captured, so that scrolling inside a window counts as well as scrolling the page.
+	document.addEventListener('scroll', request, { passive: true, capture: true });
 	addEventListener('resize', request);
+	onOpen(request);
 }
 
 // ---------- Helpers ----------
@@ -227,7 +238,6 @@ async function showEdge(headers: Headers | null) {
 	}
 }
 
-showHeaders().then(showEdge);
 
 // ---------- 2c. Latest deploy run ----------
 
@@ -302,18 +312,28 @@ function duration(seconds: number) {
 	return m > 0 ? `${m} min ${s} s` : `${s} s`;
 }
 
-latestRun().then((run) => {
-	const box = document.querySelector<HTMLElement>('[data-run]');
-	if (!run || !box) return;
-	const state = run.status !== 'completed' ? 'running' : run.conclusion === 'success' ? 'ok' : 'fail';
-	const parts = [box.dataset[state] ?? '', ago(new Date(run.started))];
-	if (state !== 'running') {
-		const seconds = (Date.parse(run.updated) - Date.parse(run.started)) / 1000;
-		if (seconds > 0) parts.push((box.dataset.took ?? '{t}').replace('{t}', duration(seconds)));
-	}
-	box.dataset.state = state;
-	const link = box.querySelector<HTMLAnchorElement>('[data-run-link]');
-	if (link) link.href = run.url;
-	setText('[data-run-text]', parts.join(' · '));
-	box.hidden = false;
-});
+// The requests go out once, when their content is on screen: at once on the pipeline page, on the
+// first opening of its window on the home page.
+let read = false;
+const readLive = () => {
+	if (read) return;
+	read = true;
+	showHeaders().then(showEdge);
+	latestRun().then((run) => {
+		const box = document.querySelector<HTMLElement>('[data-run]');
+		if (!run || !box) return;
+		const state = run.status !== 'completed' ? 'running' : run.conclusion === 'success' ? 'ok' : 'fail';
+		const parts = [box.dataset[state] ?? '', ago(new Date(run.started))];
+		if (state !== 'running') {
+			const seconds = (Date.parse(run.updated) - Date.parse(run.started)) / 1000;
+			if (seconds > 0) parts.push((box.dataset.took ?? '{t}').replace('{t}', duration(seconds)));
+		}
+		box.dataset.state = state;
+		const link = box.querySelector<HTMLAnchorElement>('[data-run-link]');
+		if (link) link.href = run.url;
+		setText('[data-run-text]', parts.join(' · '));
+		box.hidden = false;
+	});
+};
+if (!host || host.open) readLive();
+else onOpen(readLive);
