@@ -27,8 +27,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @Import(TestcontainersConfiguration.class)
 @SpringBootTest(properties = {
-        "portfolio.github.client-id=test-client", "portfolio.github.client-secret=test-secret",
-        "portfolio.github.redirect-uri=http://localhost/login/oauth2/code/github",
         "portfolio.contact.submission.enabled=true"
 })
 class ContactDeliveryTests {

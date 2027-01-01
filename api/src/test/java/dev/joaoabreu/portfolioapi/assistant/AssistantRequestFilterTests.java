@@ -46,8 +46,8 @@ class AssistantRequestFilterTests {
     }
 
     @Test
-    void ignoresAdministrativeAndOtherRoutesAndMethods() throws Exception {
-        for (String path : new String[] {"/api/admin/projects", AssistantController.PATH + "/", AssistantController.PATH + "/extra"}) {
+    void ignoresOtherRoutesAndMethods() throws Exception {
+        for (String path : new String[] {"/api/contact", AssistantController.PATH + "/", AssistantController.PATH + "/extra"}) {
             var response = new MockHttpServletResponse();
             var called = new AtomicBoolean();
             filter().doFilter(new MockHttpServletRequest("POST", path), response, (req, res) -> called.set(true));

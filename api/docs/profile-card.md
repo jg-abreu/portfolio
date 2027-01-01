@@ -48,6 +48,8 @@ CodeQL V2 run `43558677217` completed successfully against renderer commit `8f95
 
 ## Admin card editor — 2026-11-14
 
+> **Removed on 2027-01-01** with the rest of the admin. The endpoints below no longer exist and the card cannot be edited over HTTP. The configuration published before the removal is still read from `profile_card_settings` (`ProfileCardSettingsService.published()`); without one the card uses the approved defaults. To change the card now, change the defaults in `ProfileCardSettings` or the stored row. The rest of this section is the record of how the editor worked.
+
 João decided to edit the card from the admin before launch. The renderer moved from `ProfileCardCache` to `ProfileCardRenderer`, which draws a `ProfileCardSettings` configuration:
 
 - Closed choices only: `DARK`/`LIGHT` theme and `BLUE`/`GREEN`/`VIOLET`/`ORANGE` accent palettes, so contrast stays predictable. No arbitrary colours, fonts, links or images.

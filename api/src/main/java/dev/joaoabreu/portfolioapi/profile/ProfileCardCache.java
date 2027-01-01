@@ -6,7 +6,6 @@ import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Supplier;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.scheduling.annotation.Scheduled;
-import org.springframework.transaction.event.TransactionalEventListener;
 
 public class ProfileCardCache {
     private final GitHubProfileSource source;
@@ -38,9 +37,6 @@ public class ProfileCardCache {
             if (exception instanceof InterruptedException) Thread.currentThread().interrupt();
         }
     }
-
-    @TransactionalEventListener(fallbackExecution = true)
-    public void onPublished(ProfileCardSettingsService.Published event) { rerender(); }
 
     synchronized void rerender() {
         Snapshot current = snapshot;

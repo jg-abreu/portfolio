@@ -11,9 +11,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @Import(TestcontainersConfiguration.class)
-@SpringBootTest(properties = {"portfolio.profile-card.enabled=true", "portfolio.profile-card.github-token=",
-        "portfolio.github.client-id=test-client", "portfolio.github.client-secret=test-secret",
-        "portfolio.github.redirect-uri=http://localhost/login/oauth2/code/github"})
+@SpringBootTest(properties = {"portfolio.profile-card.enabled=true", "portfolio.profile-card.github-token="})
 class ProfileCardHttpTests {
     @Autowired WebApplicationContext context;
     @Test
@@ -24,6 +22,6 @@ class ProfileCardHttpTests {
                 .andExpect(header().doesNotExist("Set-Cookie")).andReturn();
         org.junit.jupiter.api.Assertions.assertNull(response.getRequest().getSession(false));
         mvc.perform(post("/api/profile-card.svg")).andExpect(status().isForbidden());
-        mvc.perform(get("/api/admin/recommendations")).andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/admin/profile-card")).andExpect(status().isUnauthorized());
     }
 }

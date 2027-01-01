@@ -1,5 +1,7 @@
 # Contact intake and delivery
 
+> **2027-01-01:** the admin and its contact inbox were removed from the API. Messages are still saved first and then sent by e-mail through the outbox; e-mail is now the only way they are read, so `PORTFOLIO_CONTACT_MAIL_ENABLED` must be on wherever the form is on. The dated records below mention the inbox as it was then.
+
 All three features are disabled by default. No server settings, real SMTP credentials or production data are modified by this implementation.
 
 | Flag | Purpose |

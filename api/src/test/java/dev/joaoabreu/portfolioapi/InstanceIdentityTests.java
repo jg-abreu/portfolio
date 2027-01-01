@@ -17,9 +17,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @Import(TestcontainersConfiguration.class)
-@SpringBootTest(properties = { "portfolio.instance.name=B",
-        "portfolio.github.client-id=test-client", "portfolio.github.client-secret=test-secret",
-        "portfolio.github.redirect-uri=http://localhost/login/oauth2/code/github" })
+@SpringBootTest(properties = "portfolio.instance.name=B")
 class InstanceIdentityTests {
     @Autowired WebApplicationContext context;
     MockMvc mvc;
@@ -40,9 +38,9 @@ class InstanceIdentityTests {
 
     @Test
     void everyResponseNamesTheInstanceEvenWhenAccessIsDenied() throws Exception {
-        mvc.perform(get("/api/admin/messages").with(anonymous())).andExpect(status().isUnauthorized())
+        mvc.perform(get("/api/unlisted").with(anonymous())).andExpect(status().isUnauthorized())
                 .andExpect(header().string("X-Instance", "B"));
-        mvc.perform(get("/api/projects").with(anonymous())).andExpect(header().string("X-Instance", "B"));
+        mvc.perform(get("/api/auth/csrf").with(anonymous())).andExpect(header().string("X-Instance", "B"));
     }
 
     @Test

@@ -40,8 +40,8 @@ public class ContactDeliveryWorker {
             if (claim.isEmpty()) return;
             var item = claim.get();
             try {
-                notifier.send(new ContactMessage.Detail(item.id(), 0, item.name(), item.email(), item.message(),
-                        item.createdAt(), null, null, "sending"));
+                notifier.send(new ContactMessage(item.id(), item.name(), item.email(), item.message(),
+                        item.createdAt()));
                 jdbc.sql("""
                         UPDATE contact_messages SET status = 'sent', sent_at = :now
                         WHERE id = :id AND status = 'sending' AND attempts = :attempts
