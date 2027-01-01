@@ -32,15 +32,15 @@ A recruiter spends a few seconds on a portfolio, and most portfolios are a templ
 
 ## What it does
 
-- **Live GitHub data, never fake**: contributions, repositories and a year heatmap are loaded in the browser on top of a snapshot taken at build time, so the page is complete even if the GitHub API is down. An algorithm practice section links to my solutions and profiles.
+- **Live GitHub data, never fake**: contributions, repositories and a year heatmap are loaded in the browser on top of a snapshot taken at build time, so the page is complete even if the GitHub API is down. An algorithm practice block links to my solutions and profiles (off for now).
 - **Bilingual**: English and Portuguese (`/en/`, `/pt/`), with `hreflang`, per-language share images and locale-aware dates and numbers. The build fails if the Portuguese strings drift from the English ones.
 - **Ask about João**: an AI assistant that answers questions about me in either language, using only an approved knowledge base ([details](docs/assistant.md)).
-- **Blog**: my [DEV](https://dev.to/joao_abreu) articles are fetched at build time and rendered as static pages, with unsafe Markdown, scripts and images filtered out ([details](docs/blog.md)).
-- **Projects**: a page for each project, managed from the admin and published as static pages.
+- **Blog** (off for now): my [DEV](https://dev.to/joao_abreu) articles are fetched at build time and rendered as static pages, with unsafe Markdown, scripts and images filtered out ([details](docs/blog.md)).
+- **Projects**: a page for each project, written as files in this repository and built as static pages.
 - **Recommendations**: books and other picks, with covers from Google Books ([details](docs/recommendations.md)).
-- **Plugins**: install pages for the two Claude plugins I built, [Método dos Poliglotas](https://github.com/jg-abreu/metodo-dos-poliglotas) and [Mentor de Carreira para Devs](https://github.com/jg-abreu/mentor-carreira-dev), with the steps for the Claude app and Claude Code.
+- **Plugins** (off for now): install pages for the two Claude plugins I built, [Método dos Poliglotas](https://github.com/jg-abreu/metodo-dos-poliglotas) and [Mentor de Carreira para Devs](https://github.com/jg-abreu/mentor-carreira-dev), with the steps for the Claude app and Claude Code.
 - **Contact and visits**: a contact form whose messages are saved before the visitor gets a confirmation, and an approximate visit counter that stores no IP addresses ([contact](docs/contact.md), [visits](docs/visits.md)).
-- **Private admin**: GitHub sign-in to edit projects, recommendations and my GitHub profile card without touching code. Publishing a change queues a rebuild of the static site ([details](docs/publication.md)).
+- **Off for now**: the blog, the plugin pages and the algorithm practice block stay in the code and are switched off in [`src/lib/flags.ts`](src/lib/flags.ts); their old addresses lead to the home page.
 - **"How this site reaches you"**: the real deploy pipeline explained on the site itself, from commit to browser.
 - **Résumés in both languages**: English and Portuguese PDF résumés, matching the selected site language.
 - **Fast and accessible**: static HTML, JavaScript only where something moves, light and dark themes, and animations that turn off with `prefers-reduced-motion`.
@@ -56,7 +56,7 @@ npm install
 npm run dev
 ```
 
-Then open **http://localhost:4321** (it redirects to `/en/`). The public pages work without the API; the admin, assistant, contact form and visit counter need the API in [`api/`](api/) running locally (see its README).
+Then open **http://localhost:4321** (it redirects to `/en/`). The public pages work without the API; the assistant, contact form and visit counter need the API in [`api/`](api/) running locally (see its README).
 
 | Command | What it does |
 |---|---|
@@ -66,7 +66,7 @@ Then open **http://localhost:4321** (it redirects to `/en/`). The public pages w
 | `npm run preview` | Serves the built site locally |
 | `npm run og` | Renders the share images in `public/og/` with headless Chrome |
 
-Set `GITHUB_TOKEN` before building for a higher GitHub API rate limit (the deploy workflow does this). Publishing content from the API is covered in [`docs/publication.md`](docs/publication.md).
+Set `GITHUB_TOKEN` before building for a higher GitHub API rate limit (the deploy workflow does this).
 
 ## How it is built
 
@@ -83,13 +83,13 @@ A1 --> DB[(PostgreSQL 18)]
 A2 --> DB
 ```
 
-The pages are static HTML served by nginx. The interactive parts (admin, contact form, visit counter, assistant and the GitHub profile card) call the Spring Boot API, which runs as two instances behind the same nginx, so one can restart without taking those features down. Modules, design decisions and routes: [`api/README.md`](api/README.md).
+The pages are static HTML served by nginx. The interactive parts (contact form, visit counter, assistant and the GitHub profile card) call the Spring Boot API, which runs as two instances behind the same nginx, so one can restart without taking those features down. Modules, design decisions and routes: [`api/README.md`](api/README.md).
 
 ### How it is deployed
 
 ```
 merge to main · daily 06:00 (Rio) · manual run
-  → GitHub Actions: npm ci → npm run build (fresh GitHub, DEV and content snapshots)
+  → GitHub Actions: npm ci → npm run build (fresh GitHub and DEV snapshots)
   → rsync over SSH as a deploy user without sudo (pinned host key)
   → AWS Lightsail · Ubuntu 24.04 · nginx (cache rules, security headers)
   → Cloudflare: DNS, CDN, HTTPS Full (strict) with an origin certificate
@@ -102,8 +102,8 @@ Server setup, from an empty instance to HTTPS, is documented step by step in [`d
 
 | Layer | Technologies |
 |---|---|
-| Front-end | Astro 7, TypeScript (strict), content collections, self-hosted Inter and JetBrains Mono |
-| Back-end | Java 21, Spring Boot 4.1, Spring Security (GitHub OAuth with PKCE), Flyway, in [`api/`](api/): admin, contact, visits, assistant and published content |
+| Front-end | Astro 7, TypeScript (strict), content collections, self-hosted Besley, Archivo and JetBrains Mono, plus a 516-byte font with the site's own arrows |
+| Back-end | Java 21, Spring Boot 4.1, Spring Security (GitHub OAuth with PKCE), Flyway, in [`api/`](api/): contact, visits, assistant and the GitHub profile card |
 | Database | PostgreSQL 18 |
 | Data | GitHub REST API and contributions, DEV API (build only), Google Books |
 | Infrastructure | AWS Lightsail (Ubuntu 24.04), nginx, Cloudflare, GitHub Actions, rsync over SSH |
@@ -113,13 +113,13 @@ Server setup, from an empty instance to HTTPS, is documented step by step in [`d
 
 ```
 src/
-  content/            projects, about, stack, contacts and practice profiles
-  components/         assistant, contact form, heatmap, repositories, deploy pipeline
+  content/            projects, recommendations, links, about, stack, contacts and practice profiles
+  components/         assistant, mascot, detail windows, contact form, heatmap, deploy pipeline
   lib/                content checks, GitHub data validation, activity math
-  scripts/            browser islands: live GitHub data, assistant, contact, admin, pipeline
+  scripts/            browser islands: live GitHub data, assistant, contact, pipeline
   i18n/ui.ts          UI strings per language
-  pages/              home, projects, plugins, blog, recommendations, résumé, contact, admin
-scripts/              build-time snapshots (GitHub, DEV, projects, recommendations), share images and tests
+  pages/              home, projects, plugins, blog, recommendations, résumé, contact
+scripts/              build-time snapshots (GitHub, DEV, patterns), share images, the arrow font and tests
 deploy/               server documentation and nginx config
 docs/                 how each feature works
 public/               favicons, share images, résumé PDFs (cv/), robots.txt
@@ -127,7 +127,7 @@ public/               favicons, share images, résumé PDFs (cv/), robots.txt
 
 ### Built with Claude Code
 
-The code and configuration files are written with [Claude Code](https://claude.com/claude-code), following the public rules in [`CLAUDE.md`](CLAUDE.md). The architecture and design decisions are mine, and the server itself (instance, SSH, users, nginx, Cloudflare, secrets) was set up by hand, one command at a time.
+The code and configuration files are written with [Claude Code](https://claude.com/claude-code). The architecture and design decisions are mine, and the server itself (instance, SSH, users, nginx, Cloudflare, secrets) was set up by hand, one command at a time.
 
 ## What broke and what I learned
 

@@ -1,22 +1,28 @@
 # Technologies João has used in public repositories, grouped. Group names are translated in
 # src/i18n/ui.ts (stack.<id>); the items are proper names and stay the same in every locale.
 
-- id: backend
+# Claude Code and Codex: the plugins (devkit, metodo-dos-poliglotas) and the agent-skills repository.
+# Gemini API: the assistant of this site, in api/.
+- id: ai
   order: 0
+  items: [Claude Code, Codex, Agent Skills, Gemini API]
+
+- id: backend
+  order: 1
   items: [Java, Spring Boot, Spring Data JPA, Hibernate, Bean Validation]
 
 - id: data
-  order: 1
+  order: 2
   items: [PostgreSQL, MySQL, Flyway]
 
 - id: testing
-  order: 2
+  order: 3
   items: [JUnit 5, Mockito]
 
 - id: tooling
-  order: 3
+  order: 4
   items: [Docker, GitHub Actions, Maven, Git, nginx]
 
 - id: also
-  order: 4
+  order: 5
   items: [React, TypeScript, JavaScript, Python]

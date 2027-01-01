@@ -1,5 +1,5 @@
 /**
- * Scroll effects: reading progress bar, active section in the header nav, and reveal-on-scroll
+ * Scroll effects: reading progress bar, the section on screen marked in the menu, and reveal-on-scroll
  * for elements marked with [data-reveal] (fade and rise) or [data-split] (words rise one by one).
  *
  * Reveals only run when the inline head script added `fx` to <html>, which it skips under
@@ -8,36 +8,51 @@
 const root = document.documentElement;
 
 const bar = document.querySelector<HTMLElement>('.progress');
-// The header stays see-through over the wallpaper and gets its backdrop once the wallpaper has
-// mostly faded out (about half its height, see the mask in Base.astro).
-const header = document.querySelector<HTMLElement>('.site-header');
-const wallpaper = document.querySelector<HTMLElement>('.wallpaper');
-// Only in-page section links; links to other pages get aria-current from the layout instead.
-const links = [...document.querySelectorAll<HTMLAnchorElement>('.sections a[href*="#"]')];
-const targets = links.map((a) => document.getElementById(a.hash.slice(1)));
+// The menu's items that point to this very page: its sections and, with no section, its top
+// ("home"). That is every item on the home page and none on the others, whose items lead back to
+// the home page and keep the mark the layout gave them. The floating pill and the phone menu both
+// count; the language links do not: on the home page the current one also points to this page.
+const items = [...document.querySelectorAll<HTMLAnchorElement>('.site-header nav:not(.languages) a[href]')].flatMap((link) => {
+	const url = new URL(link.href);
+	if (url.origin !== location.origin || url.pathname !== location.pathname) return [];
+	const id = url.hash.slice(1);
+	const section = id ? document.getElementById(id) : null;
+	return id && !section ? [] : [{ link, id, section }];
+});
+const marking = items.some((item) => item.section);
+let shown: string | null = null;
+if (marking) {
+	// "Home" goes to the top without loading the page again.
+	for (const item of items) {
+		if (item.id) continue;
+		item.link.addEventListener('click', (event) => {
+			event.preventDefault();
+			history.replaceState(null, '', location.pathname);
+			scrollTo({ top: 0 });
+		});
+	}
+}
 
 let ticking = false;
 function update() {
 	ticking = false;
 	const max = root.scrollHeight - innerHeight;
 	if (bar) bar.style.transform = `scaleX(${max > 0 ? Math.min(scrollY / max, 1) : 0})`;
-	if (header && wallpaper) header.toggleAttribute('data-clear', scrollY < wallpaper.offsetHeight * 0.45);
 
-	// The current section is the last one whose top has passed 40% of the viewport.
-	let current = -1;
-	let currentTop = -Infinity;
-	targets.forEach((section, i) => {
-		if (!section) return;
-		const top = section.getBoundingClientRect().top;
-		if (top <= innerHeight * 0.4 && top > currentTop) {
-			current = i;
-			currentTop = top;
-		}
-	});
-	links.forEach((a, i) => {
-		if (i === current) a.setAttribute('aria-current', 'true');
-		else a.removeAttribute('aria-current');
-	});
+	if (!marking) return;
+	// The current section is the last one whose top has passed 40% of the viewport; before the first, "home".
+	let id = '';
+	for (const item of items) {
+		if (item.section && item.section.getBoundingClientRect().top <= innerHeight * 0.4) id = item.id;
+	}
+	if (id === shown) return;
+	shown = id;
+	for (const item of items) {
+		const on = item.id === id;
+		item.link.parentElement?.classList.toggle('current', on);
+		if (on) item.link.setAttribute('aria-current', id ? 'true' : 'page');
+		else item.link.removeAttribute('aria-current');
+	}
 }
 function requestUpdate() {
 	if (!ticking) {
@@ -48,8 +63,6 @@ function requestUpdate() {
 addEventListener('scroll', requestUpdate, { passive: true });
 addEventListener('resize', requestUpdate);
 update();
-// Fade the header only on later changes, not on the first state set above.
-requestAnimationFrame(() => header?.setAttribute('data-ready', ''));
 
 if (root.classList.contains('fx')) {
 	// Wrap each word so it can rise from behind its own mask; the text stays readable as-is.

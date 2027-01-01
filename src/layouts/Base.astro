@@ -2,7 +2,9 @@
 import { getAbsoluteLocaleUrl, getRelativeLocaleUrl } from 'astro:i18n';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
-import interLatin from '@fontsource-variable/inter/files/inter-latin-wght-normal.woff2?url';
+import BrandMark from '../components/BrandMark.astro';
+import besleyLatin from '@fontsource-variable/besley/files/besley-latin-wght-normal.woff2?url';
+import archivoLatin from '@fontsource-variable/archivo/files/archivo-latin-wght-normal.woff2?url';
 import monoLatin from '@fontsource/jetbrains-mono/files/jetbrains-mono-latin-400-normal.woff2?url';
 import {
 	defaultLocale,
@@ -16,10 +18,9 @@ import {
 import Assistant from '../components/Assistant.astro';
 import VisitCounter from '../components/VisitCounter.astro';
 import MobileMenu from '../components/MobileMenu.astro';
-import { recommendationUi } from '../i18n/recommendations';
-import { pluginUi } from '../i18n/plugins';
+import { homeUi } from '../i18n/home';
+import { SHOW_BLOG } from '../lib/flags';
 import { rioDate } from '../lib/calendar';
-import { getContacts } from '../lib/content';
 
 interface Props {
 	/** Title for link previews (Open Graph); defaults to the tab title. */
@@ -52,34 +53,44 @@ const ogFile = readFileSync(`${process.cwd()}/public/og/og-${locale}.png`);
 const ogVersion = createHash('sha256').update(ogFile).digest('hex').slice(0, 10);
 const ogImage = new URL(`/og/og-${locale}.png?v=${ogVersion}`, Astro.site).href;
 
-// One page per section. The current page shows its icon and name in the pill; the others only the icon.
+// The site is one page with sections. The floating pill names five of them, and each item goes to
+// its section on the home page (`id` is the section's id there). A section with no item comes right
+// after one that has: the pipeline after GitHub, and the plugins after the projects when they are
+// on. So on the home page scripts/scroll-fx.ts marks the last item whose section was reached, and
+// on a page of details `under` says which item it belongs to.
+// The icons are for the phone menu.
 const home = getRelativeLocaleUrl(locale);
 const pages = [
-	{ id: '', label: t('nav.home'), icon: 'M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1Z' },
-	{ id: 'projects', label: t('nav.projects'), icon: 'M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z' },
-	{ id: 'plugins', label: pluginUi[locale].labels.nav, icon: 'M9 3h6v4h4v5h-2a2 2 0 1 0 0 4h2v5H5v-5h2a2 2 0 1 0 0-4H5V7h4Z' },
-	{ id: 'pipeline', label: t('nav.pipeline'), icon: 'M6 21a2 2 0 1 0 0-4 2 2 0 0 0 0 4Zm12-14a2 2 0 1 0 0-4 2 2 0 0 0 0 4ZM8 19h8a3.5 3.5 0 0 0 0-7H8a3.5 3.5 0 0 1 0-7h8' },
-	{ id: 'blog', label: t('nav.blog'), icon: 'M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9Zm0 0v6h6M8 13h8m-8 4h5' },
-	{ id: 'recommendations', label: recommendationUi[locale].title, shortLabel: recommendationUi[locale].nav, icon: 'M6 3h12v18l-6-4-6 4Z' },
-	{ id: 'resume', label: t('nav.resume'), icon: 'M4 8h16v12H4Zm5 0V5h6v3m-11 5h16' },
-	{ id: 'contact', label: t('nav.contact'), icon: 'M3 6h18v12H3Zm0 1 9 6 9-6' },
+	{ id: '', under: [], label: t('nav.home'), icon: 'M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1Z' },
+	{ id: 'projects', under: SHOW_BLOG ? ['projects', 'plugins', 'pipeline'] : ['projects', 'plugins'], label: t('nav.projects'), icon: 'M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z' },
+	// While the blog is off the site (lib/flags.ts), its place in the menu goes to the GitHub section,
+	// and the pipeline, which comes right after it, is marked under it.
+	SHOW_BLOG
+		? { id: 'blog', under: ['blog', 'recommendations'], label: t('nav.blog'), icon: 'M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9Zm0 0v6h6M8 13h8m-8 4h5' }
+		: { id: 'github', under: ['pipeline'], label: 'GitHub', icon: 'M7 14V4m0 10a3 3 0 1 0 0 6 3 3 0 0 0 0-6ZM17 4a3 3 0 1 0 0 6 3 3 0 0 0 0-6Zm0 6c0 3-10 1-10 4' },
+	{ id: 'journey', under: ['resume'], label: homeUi[locale].journey, shortLabel: homeUi[locale].journeyNav, icon: 'M4 8h16v12H4Zm5 0V5h6v3m-11 5h16' },
+	{ id: 'contact', under: ['contact'], label: t('nav.contact'), icon: 'M3 6h18v12H3Zm0 1 9 6 9-6' },
 ].map((p) => ({
 	...p,
 	shortLabel: 'shortLabel' in p ? p.shortLabel : p.label,
-	href: getRelativeLocaleUrl(locale, p.id ? `${p.id}/` : ''),
-	current: !standalone && (p.id === '' ? pathInLocale === '' : pathInLocale.startsWith(p.id)),
+	href: p.id ? `${home}#${p.id}` : home,
+	current: !standalone && (p.id === '' ? pathInLocale === '' : p.under.some((path) => pathInLocale.startsWith(path))),
 }));
-const socials = (await getContacts()).filter((c) => c.kind !== 'email');
 
-// Self-hosted fonts, Latin subset only (covers Portuguese accents).
+// Self-hosted fonts, Latin subset only (covers Portuguese accents). 'JA Arrows' holds only the site's
+// own arrows (scripts/arrow-font.py) and goes first in the title and text stacks.
 const latinRange =
 	'U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD';
+// The arrows are a file in public/, with its content in the address so a new drawing is fetched again.
+const arrows = `/fonts/arrows.woff2?v=${createHash('sha256').update(readFileSync(`${process.cwd()}/public/fonts/arrows.woff2`)).digest('hex').slice(0, 10)}`;
 const fontFaces = `
-@font-face{font-family:'Inter Variable';font-style:normal;font-display:swap;font-weight:100 900;src:url(${interLatin}) format('woff2-variations');unicode-range:${latinRange}}
+@font-face{font-family:'Besley Variable';font-style:normal;font-display:swap;font-weight:400 900;src:url(${besleyLatin}) format('woff2-variations');unicode-range:${latinRange}}
+@font-face{font-family:'Archivo Variable';font-style:normal;font-display:swap;font-weight:100 900;src:url(${archivoLatin}) format('woff2-variations');unicode-range:${latinRange}}
 @font-face{font-family:'JetBrains Mono';font-style:normal;font-display:swap;font-weight:400;src:url(${monoLatin}) format('woff2');unicode-range:${latinRange}}
+@font-face{font-family:'JA Arrows';font-style:normal;font-display:swap;font-weight:100 900;src:url(${arrows}) format('woff2');unicode-range:U+2190-2199}
 `;
 // Runs before the first paint so the page never flashes the wrong theme: stored choice, else the system.
-const themeBootstrap = `(function(){var d=document.documentElement,t=null;try{t=localStorage.getItem('theme')}catch(e){}if(t!=='light'&&t!=='dark')t=matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';d.setAttribute('data-theme',t);var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute('content',t==='light'?'#FFFFFF':'#11141b')})();`;
+const themeBootstrap = `(function(){var d=document.documentElement,t=null;try{t=localStorage.getItem('theme')}catch(e){}if(t!=='light'&&t!=='dark')t=matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';d.setAttribute('data-theme',t);var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute('content',t==='light'?'#F5F5F2':'#0A0A0B')})();`;
 // Hash the exact inline payloads; changing any of them automatically changes its CSP allowance.
 const revealBootstrap = `(function(){var d=document.documentElement;if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;d.classList.add('fx');setTimeout(function(){if(!d.hasAttribute('data-fx-ready'))d.classList.remove('fx')},2500)})();`;
 Astro.csp?.insertScriptHash(`sha256-${createHash('sha256').update(themeBootstrap).digest('base64')}`);
@@ -100,14 +111,15 @@ Astro.csp?.insertStyleHash(`sha256-${createHash('sha256').update(fontFaces).dige
 		<meta charset="utf-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
 		<meta name="generator" content={Astro.generator} />
-		<meta name="theme-color" content="#11141b" />
+		<meta name="theme-color" content="#0A0A0B" />
 		<title>{title}</title>
 		<meta name="description" content={description} />
 		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
 		<link rel="icon" href="/favicon.ico" sizes="32x32" />
 		<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
 
-		<link rel="preload" href={interLatin} as="font" type="font/woff2" crossorigin />
+		<link rel="preload" href={archivoLatin} as="font" type="font/woff2" crossorigin />
+		<link rel="preload" href={besleyLatin} as="font" type="font/woff2" crossorigin />
 		<style is:inline set:html={fontFaces} />
 		<script is:inline set:html={themeBootstrap} />
 		<script is:inline set:html={revealBootstrap} />
@@ -151,7 +163,7 @@ Astro.csp?.insertStyleHash(`sha256-${createHash('sha256').update(fontFaces).dige
 			!bare && (
 				<div class="loader" aria-hidden="true" data-loader>
 					<div class="loader-box">
-						<span class="loader-mark">JA</span>
+						<span class="loader-mark"><BrandMark /></span>
 						<p class="loader-line"><span>»</span> <span>{t('loader.label')}</span> <span>-</span> <span class="loader-pct"><span data-loader-pct>0</span>%</span></p>
 						<span class="loader-bar"><i data-loader-bar></i></span>
 					</div>
@@ -159,25 +171,21 @@ Astro.csp?.insertStyleHash(`sha256-${createHash('sha256').update(fontFaces).dige
 				</div>
 			)
 		}
-		<div class="wallpaper" aria-hidden="true"><span></span><span></span><span></span></div>
 		<div class="progress" aria-hidden="true"></div>
 		<a class="skip-link" href="#main">{t('nav.skip')}</a>
-		<header class="site-header">
+		<header class:list={['site-header', { bare }]}>
 			<div class="header-inner">
-				<a class="brand" href={home} aria-label={t('nav.brand')}>
-					<span class="brand-mark" aria-hidden="true">JA</span>
+				{bare && <a class="brand" href={home} aria-label={t('nav.brand')}>
+					<span class="brand-mark" aria-hidden="true"><BrandMark /></span>
 					<span class="brand-name">João Abreu</span>
-				</a>
+				</a>}
 				{!bare && <nav class="sections" aria-label={t('nav.main')}>
 					<ul>
 						{
 							pages.map((p) => (
 								<li class:list={{ current: p.current }}>
-									<a href={p.href} aria-label={p.shortLabel === p.label ? p.label : `${p.shortLabel} — ${p.label}`} aria-current={p.current ? 'page' : undefined} title={p.label}>
-										<svg viewBox="0 0 24 24" aria-hidden="true">
-											<path d={p.icon} />
-										</svg>
-										<span class:list={['label', { 'visually-hidden': !p.current }]}>{p.shortLabel}</span>
+									<a href={p.href} aria-current={p.current ? 'page' : undefined} title={p.shortLabel === p.label ? undefined : p.label}>
+										{p.shortLabel}
 									</a>
 								</li>
 							))
@@ -223,39 +231,12 @@ Astro.csp?.insertStyleHash(`sha256-${createHash('sha256').update(fontFaces).dige
 		{!standalone && !bare && <Assistant locale={locale} />}
 		{!bare && <footer class="site-footer">
 			<div class="footer-inner">
-				<div class="footer-brand">
-					<a class="brand" href={home}>
-						<span class="brand-mark" aria-hidden="true">JA</span>
-						<span>João Abreu</span>
-					</a>
-					<p>{t('home.role')}</p>
+				<div class="footer-row">
+					<a class="footer-mark" href={home} aria-label={t('nav.brand')}><BrandMark /></a>
+					<p class="footer-note">© {rioDate().slice(0, 4)} João Abreu · {t('footer.note')} · <a href={getRelativeLocaleUrl(locale, 'privacy')}>{t('footer.privacy')}</a></p>
+					<a class="to-top" href="#main">{t('footer.top')} <span aria-hidden="true">↑</span></a>
 				</div>
-				<nav aria-label={t('footer.navigation')}>
-					<h2>{t('footer.navigation')}</h2>
-					<ul>
-						{
-							pages.map((p) => (
-								<li>
-									<a href={p.href}>{p.label}</a>
-								</li>
-							))
-						}
-					</ul>
-				</nav>
-				<nav aria-label={t('footer.social')}>
-					<h2>{t('footer.social')}</h2>
-					<ul>
-						{
-							socials.map((c) => (
-								<li>
-									<a href={c.url}>{c.label} ↗</a>
-								</li>
-							))
-						}
-					</ul>
-				</nav>
 			</div>
-			<p class="footer-note">© {rioDate().slice(0, 4)} João Abreu · {t('footer.note')} · <a href={getRelativeLocaleUrl(locale, 'privacy')}>{t('footer.privacy')}</a></p>
 			{!standalone && !visitsInPage && <VisitCounter locale={locale} />}
 		</footer>}
 		<script>
@@ -268,26 +249,28 @@ Astro.csp?.insertStyleHash(`sha256-${createHash('sha256').update(fontFaces).dige
 
 <style is:global>
 	/*
-	 * v3 palettes. Dark: soft slate gray under blue wallpapers at the top (.wallpaper below, in the spirit of developer.org.tr).
-	 * Light: white, near-black ink, hairline borders and the same wallpapers, lighter. Both use a vivid blue accent.
+	 * Brand palettes (IDENTIDADE.md). Dark is the main one: ink background, paper text. Light is the reverse.
+	 * There is no accent color: what stands out is the text color itself. Red (--error) is only for what broke.
 	 * Kept in two places on purpose: [data-theme] is set by the head script, the media query covers
 	 * visitors without JavaScript. Change both together (and the bar colors in scripts/theme.ts).
 	 */
 	:root {
 		color-scheme: dark;
-		--bg: #11141b;
-		--surface: #181c25;
-		--surface-2: #1e232e;
-		--line: #2b313d;
-		--fg: #fafafa;
-		--fg-muted: #a1a1aa;
-		--accent: #2563eb;
-		--brand: #60a5fa;
-		--brand-2: #38bdf8;
-		--on-accent: #ffffff;
-		--heat: #39d353;
-		--font-sans: 'Inter Variable', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-		--font-mono: 'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+		--bg: #0a0a0b;
+		--surface: #0a0a0b;
+		--surface-2: #161617;
+		--line: #3a3a37;
+		--fg: #f5f5f2;
+		--fg-muted: #9b9b95;
+		--accent: #f5f5f2;
+		--brand: #f5f5f2;
+		--brand-2: #9b9b95;
+		--on-accent: #0a0a0b;
+		--heat: #39d353; /* GitHub's green: the one color outside the brand's palette, only on the activity squares */
+		--error: #f2553d;
+		--font-title: 'JA Arrows', 'Besley Variable', Georgia, 'Times New Roman', serif;
+		--font-sans: 'JA Arrows', 'Archivo Variable', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+		--font-mono: 'JA Arrows', 'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
 		--header-height: 4rem;
 		--page-width: 68rem;
 		--gutter: clamp(1rem, 4vw, 2.5rem);
@@ -297,33 +280,35 @@ Astro.csp?.insertStyleHash(`sha256-${createHash('sha256').update(fontFaces).dige
 
 	:root[data-theme='light'] {
 		color-scheme: light;
-		--bg: #ffffff;
-		--surface: #ffffff;
-		--surface-2: #f5f5f5;
-		--line: #e5e5e5;
-		--fg: #171717;
-		--fg-muted: #5c5c5c;
-		--accent: #2563eb;
-		--brand: #2563eb;
-		--brand-2: #0ea5e9;
-		--on-accent: #ffffff;
-		--heat: #16a34a;
+		--bg: #f5f5f2;
+		--surface: #f5f5f2;
+		--surface-2: #eaeae6;
+		--line: #c9c9c3;
+		--fg: #0a0a0b;
+		--fg-muted: #5c5c58;
+		--accent: #0a0a0b;
+		--brand: #0a0a0b;
+		--brand-2: #5c5c58;
+		--on-accent: #f5f5f2;
+		--heat: #216e39;
+		--error: #c4301c;
 	}
 
 	@media (prefers-color-scheme: light) {
 		:root:not([data-theme]) {
 			color-scheme: light;
-			--bg: #ffffff;
-			--surface: #ffffff;
-			--surface-2: #f5f5f5;
-			--line: #e5e5e5;
-			--fg: #171717;
-			--fg-muted: #5c5c5c;
-			--accent: #2563eb;
-			--brand: #2563eb;
-			--brand-2: #0ea5e9;
-			--on-accent: #ffffff;
-			--heat: #16a34a;
+			--bg: #f5f5f2;
+			--surface: #f5f5f2;
+			--surface-2: #eaeae6;
+			--line: #c9c9c3;
+			--fg: #0a0a0b;
+			--fg-muted: #5c5c58;
+			--accent: #0a0a0b;
+			--brand: #0a0a0b;
+			--brand-2: #5c5c58;
+			--on-accent: #f5f5f2;
+			--heat: #216e39;
+			--error: #c4301c;
 		}
 	}
 
@@ -339,15 +324,14 @@ Astro.csp?.insertStyleHash(`sha256-${createHash('sha256').update(fontFaces).dige
 		mix-blend-mode: normal;
 	}
 
-	:root.theme-switching .site-header,
-	:root.theme-switching .wallpaper {
+	:root.theme-switching .site-header {
 		view-transition-name: none;
 	}
 
 	/*
 	 * Page changes: the browser swaps pages with a short fade-and-rise instead of a blank flash
 	 * (cross-document View Transitions; Chrome, Edge and Safari 18.2+, others just load normally).
-	 * The header and the wallpaper are their own layers, so they stay still while the content moves.
+	 * The header is its own layer, so it stays still while the content moves.
 	 */
 	@view-transition {
 		navigation: auto;
@@ -355,10 +339,6 @@ Astro.csp?.insertStyleHash(`sha256-${createHash('sha256').update(fontFaces).dige
 
 	.site-header {
 		view-transition-name: site-header;
-	}
-
-	.wallpaper {
-		view-transition-name: wallpaper;
 	}
 
 	::view-transition-old(root) {
@@ -431,81 +411,15 @@ Astro.csp?.insertStyleHash(`sha256-${createHash('sha256').update(fontFaces).dige
 	}
 
 	/*
-	 * Wallpaper behind the top of the page (public/img/wallpapers, drawn for this
-	 * site). Three wallpapers cross-fade slowly, animating opacity only; with reduced motion the
-	 * first one stays. The mask fades it into the background; it scrolls away with the page.
+	 * Brand type (IDENTIDADE.md): titles in Besley 500, text in Archivo.
+	 * !important because each page still sets the weight and tracking it had for Inter.
 	 */
-	.wallpaper {
-		position: absolute;
-		inset: 0 0 auto;
-		z-index: -1;
-		height: 60rem;
-		pointer-events: none;
-		mask-image: linear-gradient(to top, transparent 10%, rgb(0 0 0 / 0.3), #000);
-	}
-
-	.wallpaper span {
-		position: absolute;
-		inset: 0;
-		background: center top / cover no-repeat;
-		opacity: 0;
-	}
-
-	.wallpaper span:nth-child(1) {
-		background-image: url('/img/wallpapers/1.svg');
-		opacity: 1;
-	}
-
-	.wallpaper span:nth-child(2) {
-		background-image: url('/img/wallpapers/2.svg');
-	}
-
-	.wallpaper span:nth-child(3) {
-		background-image: url('/img/wallpapers/3.svg');
-	}
-
-	/* Light theme: the same wallpapers, lighter, like a bright sky behind the title. */
-	:root[data-theme='light'] .wallpaper {
-		mask-image: linear-gradient(to top, transparent 15%, rgb(0 0 0 / 0.08), rgb(0 0 0 / 0.4));
-	}
-
-	@media (prefers-color-scheme: light) {
-		:root:not([data-theme]) .wallpaper {
-			mask-image: linear-gradient(to top, transparent 15%, rgb(0 0 0 / 0.08), rgb(0 0 0 / 0.4));
-		}
-	}
-
-	@media (prefers-reduced-motion: no-preference) {
-		/* 30 s cycle: each wallpaper fades in over 3 s, stays 7 s, fades out while the next comes in. */
-		.wallpaper span {
-			animation: wallpaper 30s linear infinite;
-		}
-
-		.wallpaper span:nth-child(1) {
-			animation-delay: -3s;
-		}
-
-		.wallpaper span:nth-child(2) {
-			animation-delay: 7s;
-		}
-
-		.wallpaper span:nth-child(3) {
-			animation-delay: 17s;
-		}
-	}
-
-	@keyframes wallpaper {
-		0% {
-			opacity: 0;
-		}
-		10%,
-		33.3% {
-			opacity: 1;
-		}
-		43.3%,
-		100% {
-			opacity: 0;
-		}
+	h1,
+	h2,
+	h3 {
+		font-family: var(--font-title) !important;
+		font-weight: 500 !important;
+		letter-spacing: -0.02em !important;
 	}
 
 	a {
@@ -603,7 +517,82 @@ Astro.csp?.insertStyleHash(`sha256-${createHash('sha256').update(fontFaces).dige
 		width: 0.45rem;
 		height: 0.45rem;
 		border-radius: 50%;
-		background: #22c55e;
+		background: var(--fg);
+	}
+
+	/* ---- Second place: silver, with a soft aura ---- */
+
+	:root {
+		--silver: #e2e6eb;
+		--silver-edge: rgb(226 230 235 / 0.5);
+		--silver-glow: rgb(220 227 236 / 0.42);
+		--silver-ink: linear-gradient(180deg, #ffffff 0%, #eef0f3 38%, #a9b0ba 58%, #f3f5f7 100%);
+	}
+
+	:root[data-theme='light'] {
+		--silver: #41464d;
+		--silver-edge: rgb(84 92 102 / 0.5);
+		--silver-glow: rgb(104 114 128 / 0.4);
+		--silver-ink: linear-gradient(180deg, #2a2e33 0%, #6f7781 46%, #353a41 56%, #838a94 100%);
+	}
+
+	@media (prefers-color-scheme: light) {
+		:root:not([data-theme]) {
+			--silver: #41464d;
+			--silver-edge: rgb(84 92 102 / 0.5);
+			--silver-glow: rgb(104 114 128 / 0.4);
+			--silver-ink: linear-gradient(180deg, #2a2e33 0%, #6f7781 46%, #353a41 56%, #838a94 100%);
+		}
+	}
+
+	/* A tag in silver, the size of a badge. */
+	.silver {
+		display: inline-block;
+		padding: 0.15rem 0.65rem;
+		font-family: var(--font-sans);
+		font-size: 0.75rem;
+		font-weight: 500;
+		line-height: 1.6;
+		border: 1px solid var(--silver-edge);
+		border-radius: 999px;
+		background: linear-gradient(180deg, color-mix(in srgb, var(--silver) 16%, transparent), color-mix(in srgb, var(--silver) 4%, transparent));
+		color: var(--silver);
+		box-shadow:
+			0 0 1.1rem var(--silver-glow),
+			inset 0 1px 0 color-mix(in srgb, var(--silver) 28%, transparent);
+	}
+
+	/* A number in silver: the metal is in the letters and the aura around them. */
+	.silver-num {
+		width: fit-content;
+		background: var(--silver-ink);
+		-webkit-background-clip: text;
+		background-clip: text;
+		color: transparent;
+		filter: drop-shadow(0 0 0.55rem var(--silver-glow)) drop-shadow(0 0 1.4rem var(--silver-glow));
+	}
+
+	@media (prefers-reduced-motion: no-preference) {
+		.silver {
+			animation: silver-aura 4.8s ease-in-out infinite;
+		}
+
+		@keyframes silver-aura {
+			50% {
+				box-shadow:
+					0 0 1.8rem var(--silver-glow),
+					inset 0 1px 0 color-mix(in srgb, var(--silver) 28%, transparent);
+			}
+		}
+	}
+
+	@media print {
+		.silver,
+		.silver-num {
+			box-shadow: none;
+			filter: none;
+			animation: none;
+		}
 	}
 
 	/* ---- Shared page building blocks ---- */
@@ -615,12 +604,13 @@ Astro.csp?.insertStyleHash(`sha256-${createHash('sha256').update(fontFaces).dige
 		overflow-wrap: anywhere;
 	}
 
-	/* Page title over the wallpaper: big title, one short line below. */
+	/* Page title: big title, one short line below. */
 	.page-head {
 		padding-block: clamp(3.5rem, 10vw, 6rem) 2.5rem;
 	}
 
-	.page-head h1 {
+	/* `.page-title` is the same title when the content is shown in a window, where it is an h2. */
+	.page-head :is(h1, .page-title) {
 		margin: 0;
 		font-size: clamp(2.5rem, 7vw, 3.5rem);
 		font-weight: 700;
@@ -713,7 +703,7 @@ Astro.csp?.insertStyleHash(`sha256-${createHash('sha256').update(fontFaces).dige
 		inset: 0 0 auto;
 		z-index: 20;
 		height: 2px;
-		background: linear-gradient(90deg, var(--brand-2), var(--accent), #6366f1);
+		background: var(--fg);
 		transform: scaleX(0);
 		transform-origin: 0 50%;
 	}
@@ -764,7 +754,7 @@ Astro.csp?.insertStyleHash(`sha256-${createHash('sha256').update(fontFaces).dige
 	}
 
 	/*
-	 * Intro loader (scripts/loader.ts), modeled on augustogalego.com: a plain screen, the monogram
+	 * Intro loader (scripts/loader.ts), modeled on augustogalego.com: a plain screen, the mark
 	 * pulsing, a "» LOADING - n%" line, a thin bar and the page URL in a corner. The percentage is
 	 * capped by real milestones (page parsed, fonts ready, page loaded), never a random count. Shown
 	 * only while <html> has .intro (see the head script); a CSS timer lifts it anyway after 4 s.
@@ -897,50 +887,35 @@ Astro.csp?.insertStyleHash(`sha256-${createHash('sha256').update(fontFaces).dige
 		transform: none;
 	}
 
-	/*
-	 * The bar is see-through while it sits over the wallpaper; scroll-fx sets data-clear there and
-	 * removes it once the page scrolls past. Its backdrop lives in ::before so only opacity animates.
-	 * Without JavaScript data-clear is never set and the bar keeps its translucent backdrop.
-	 */
+	/* Floating navigation: no bar, only the pills, centered and kept on screen while scrolling. */
 	.site-header {
 		position: sticky;
 		top: 0;
 		z-index: 5;
-		font-size: 0.875rem;
-	}
-
-	.site-header::before {
-		content: '';
-		position: absolute;
-		inset: 0;
-		z-index: -1;
-		background: color-mix(in srgb, var(--bg) 80%, transparent);
-		border-bottom: 1px solid color-mix(in srgb, var(--line) 70%, transparent);
-		backdrop-filter: blur(12px);
-	}
-
-	.site-header[data-clear]::before {
-		opacity: 0;
-	}
-
-	@media (prefers-reduced-motion: no-preference) {
-		.site-header[data-ready]::before {
-			transition: opacity 0.3s var(--ease);
-		}
+		font-size: 0.8125rem;
+		pointer-events: none;
 	}
 
 	.header-inner {
 		display: flex;
-		flex-wrap: wrap;
 		align-items: center;
-		gap: 0.75rem 1.25rem;
-		max-width: var(--page-width);
-		min-height: var(--header-height);
-		margin: 0 auto;
-		padding: 0.6rem var(--gutter);
+		justify-content: center;
+		gap: 0.5rem;
+		min-height: 4.5rem;
+		padding: 0 var(--gutter);
 	}
 
-	/* Monogram tile (white on dark, black on light) and the name next to it. */
+	.header-inner > * {
+		pointer-events: auto;
+	}
+
+	/* Link-in-bio page: the mark on the left, the tools on the right. */
+	.site-header.bare .header-inner {
+		justify-content: space-between;
+		max-width: var(--page-width);
+		margin: 0 auto;
+	}
+
 	.brand {
 		display: inline-flex;
 		align-items: center;
@@ -953,17 +928,16 @@ Astro.csp?.insertStyleHash(`sha256-${createHash('sha256').update(fontFaces).dige
 		text-decoration: none;
 	}
 
-	.brand-mark {
+	.brand-mark,
+	.footer-mark {
 		display: inline-grid;
+		flex-shrink: 0;
 		place-items: center;
 		width: 2.1rem;
 		height: 2.1rem;
-		background: linear-gradient(135deg, var(--brand-2), var(--accent) 55%, #6366f1);
+		background: var(--fg);
 		border-radius: 0.6rem;
 		color: var(--on-accent);
-		font-size: 0.85rem;
-		font-weight: 800;
-		letter-spacing: -0.04em;
 	}
 
 	.site-header ul {
@@ -973,53 +947,44 @@ Astro.csp?.insertStyleHash(`sha256-${createHash('sha256').update(fontFaces).dige
 		list-style: none;
 	}
 
-	/* Page links in one pill: the current page with icon and name, the others icon only. */
+	/* The pills sit over the page, so they carry their own translucent backdrop. */
+	.sections ul,
+	.languages ul,
+	.theme-toggle {
+		background: color-mix(in srgb, var(--bg) 90%, transparent);
+		border: 1px solid color-mix(in srgb, var(--fg) 14%, transparent);
+		backdrop-filter: blur(14px);
+	}
+
+	.sections {
+		min-width: 0;
+	}
+
 	.sections ul {
-		gap: 0.15rem;
+		gap: 0.1rem;
 		padding: 0.25rem;
-		background: var(--surface);
-		border: 1px solid var(--line);
 		border-radius: 999px;
 	}
 
 	.sections a {
 		display: flex;
 		align-items: center;
-		gap: 0.45rem;
-		min-width: 2.25rem;
 		height: 2.25rem;
-		padding: 0 0.6rem;
+		padding: 0 0.875rem;
 		border-radius: 999px;
-		color: var(--fg-muted);
+		color: var(--fg);
 		font-weight: 500;
 		text-decoration: none;
 		white-space: nowrap;
 	}
 
 	.sections a:hover {
-		color: var(--fg);
+		background: var(--surface-2);
 	}
 
 	.sections a[aria-current] {
-		padding-inline: 0.75rem 0.9rem;
-		background: var(--surface-2);
-		box-shadow: inset 0 0 0 1px var(--line);
-		color: var(--fg);
-	}
-
-	.sections a[aria-current] svg {
-		stroke: var(--brand);
-	}
-
-	.sections svg {
-		flex-shrink: 0;
-		width: 1rem;
-		height: 1rem;
-		fill: none;
-		stroke: currentColor;
-		stroke-width: 1.75;
-		stroke-linecap: round;
-		stroke-linejoin: round;
+		background: var(--fg);
+		color: var(--on-accent);
 	}
 
 	@media (prefers-reduced-motion: no-preference) {
@@ -1036,126 +1001,35 @@ Astro.csp?.insertStyleHash(`sha256-${createHash('sha256').update(fontFaces).dige
 		gap: 0.5rem;
 	}
 
-	/* Phones: the name gives way to the pill, which drops to its own centered line if needed. */
-	@media (max-width: 40rem) {
-		.brand-name {
-			display: none;
-		}
-
-		.sections {
-			order: 3;
-			flex-basis: 100%;
-		}
-
-		.sections ul {
-			justify-content: space-between;
-			gap: 0;
-			width: 100%;
-		}
-		.sections { min-width: 0; }
-		.sections li { flex: 0 0 2rem; min-width: 0; }
-		.sections li.current { flex: 1 1 auto; }
-		.sections a { width: 2rem; min-width: 0; padding-inline: 0; justify-content: center; }
-		.sections a[aria-current] { width: 100%; padding-inline: .5rem; }
-		.sections a[aria-current] .label { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-		@supports selector(:popover-open) {
-			.sections { display: none; }
-		}
-	}
-
-	.site-footer {
-		margin-top: 4rem;
-		background: color-mix(in srgb, var(--surface) 70%, transparent);
-		border-top: 1px solid var(--line);
-		font-size: 0.9rem;
-	}
-
-	.footer-inner {
-		display: grid;
-		gap: 2rem;
-		max-width: var(--page-width);
-		margin: 0 auto;
-		padding: 3rem var(--gutter) 2rem;
-	}
-
-	.footer-brand p {
-		margin: 0.75rem 0 0;
-		color: var(--fg-muted);
-	}
-
-	.site-footer h2 {
-		margin: 0 0 0.75rem;
-		font-size: 0.9rem;
-	}
-
-	.site-footer nav ul {
-		display: grid;
-		gap: 0.4rem;
-		margin: 0;
-		padding: 0;
-		list-style: none;
-	}
-
-	.site-footer nav a {
-		color: var(--fg-muted);
-		text-decoration: none;
-	}
-
-	.site-footer nav a:hover {
-		color: var(--fg);
-	}
-
-	.footer-note {
-		max-width: var(--page-width);
-		margin: 0 auto;
-		padding: 1.25rem var(--gutter) 2rem;
-		border-top: 1px solid var(--line);
-		color: var(--fg-muted);
-		font-size: 0.8rem;
-	}
-
-	.footer-note a {
-		color: inherit;
-	}
-
-	@media (min-width: 48rem) {
-		.footer-inner {
-			grid-template-columns: 2fr 1fr 1fr;
-		}
-	}
-
 	.languages ul {
-		gap: 0.15rem;
-		padding: 0.2rem;
-		background: var(--surface);
-		border: 1px solid var(--line);
+		align-items: center;
+		height: 2.875rem;
+		padding: 0 0.55rem;
 		border-radius: 999px;
 	}
 
 	.languages a {
 		display: block;
-		padding: 0.15rem 0.6rem;
-		border-radius: 999px;
+		padding: 0.3rem 0.35rem;
 		color: var(--fg-muted);
+		font-family: var(--font-mono);
 		font-size: 0.75rem;
-		font-weight: 600;
+		font-weight: 500;
 		text-decoration: none;
 	}
 
+	.languages a:hover,
 	.languages a[aria-current='page'] {
-		background: var(--accent);
-		color: var(--on-accent);
+		color: var(--fg);
 	}
 
 	/* Shows the theme it switches to: the sun on dark, the moon on light. */
 	.theme-toggle {
 		display: inline-grid;
 		place-items: center;
-		width: 2.25rem;
-		height: 2.25rem;
+		width: 2.875rem;
+		height: 2.875rem;
 		padding: 0;
-		background: var(--surface);
-		border: 1px solid var(--line);
 		border-radius: 50%;
 		color: var(--fg-muted);
 		cursor: pointer;
@@ -1182,5 +1056,71 @@ Astro.csp?.insertStyleHash(`sha256-${createHash('sha256').update(fontFaces).dige
 	.theme-toggle[aria-pressed='true'] .icon-sun,
 	.theme-toggle[aria-pressed='false'] .icon-moon {
 		display: none;
+	}
+
+	/* Narrow screens: the pill keeps only the current page and the menu button opens the rest
+	 * (MobileMenu); where popovers are not supported the pill scrolls sideways instead. */
+	@media (max-width: 60rem) {
+		.sections ul {
+			overflow-x: auto;
+			scrollbar-width: none;
+		}
+
+		@supports selector(:popover-open) {
+			.sections li:not(.current),
+			.sections:not(:has(li.current)) {
+				display: none;
+			}
+		}
+	}
+
+	/* One quiet line: the mark, the note and the way back up. The space below it keeps the
+	 * line clear of the assistant button. */
+	.site-footer {
+		margin-top: 4rem;
+		font-size: 0.8125rem;
+	}
+
+	.footer-inner {
+		max-width: var(--page-width);
+		margin: 0 auto;
+		padding: 0 var(--gutter);
+	}
+
+	.footer-row {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.75rem 1rem;
+		padding: 1.4rem 0 5.5rem;
+		border-top: 1px solid color-mix(in srgb, var(--fg) 14%, transparent);
+		color: var(--fg-muted);
+	}
+
+	.footer-mark {
+		width: 1.75rem;
+		height: 1.75rem;
+		border-radius: 0.5rem;
+	}
+
+	.footer-note {
+		margin: 0;
+	}
+
+	.footer-note a {
+		color: inherit;
+	}
+
+	.to-top {
+		margin-left: auto;
+		/* A bigger area to tap, with the text where it was. */
+		padding-block: 0.7rem;
+		margin-block: -0.7rem;
+		color: inherit;
+		text-decoration: none;
+	}
+
+	.to-top:hover {
+		color: var(--fg);
 	}
 </style>
