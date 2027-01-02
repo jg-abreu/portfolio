@@ -1,5 +1,7 @@
 # Backup and restoration
 
+> **2027-01-01:** the admin was removed from the API. `BackupRestoreTests` now covers the tables still in use (contact messages, the visit counter and the profile card settings); the recommendation, project, link and publication tables stay in the database and in every dump, but nothing reads them. `backup.sh` still archives the `recommendations/` folder, which the API no longer mounts or writes. The dated records below describe the rehearsals as they were run.
+
 ## Local rehearsal — 2026-11-13
 
 `BackupRestoreTests` starts two independent disposable PostgreSQL 18 containers. Flyway applies the eight current migrations to the source. Fixtures include a synthetic pending contact and idempotency key, an approximate visit total, bilingual recommendation draft/publication records, an immutable normalized image and queued publication generations. No application scheduler, SMTP sender, Gemini or remote GitHub dispatch runs during this test.

@@ -20,8 +20,6 @@ import static org.mockito.Mockito.*;
 @Import(TestcontainersConfiguration.class)
 @DirtiesContext
 @SpringBootTest(properties = {
-        "portfolio.github.client-id=test-client", "portfolio.github.client-secret=test-secret",
-        "portfolio.github.redirect-uri=http://localhost/login/oauth2/code/github",
         "portfolio.contact.mail.enabled=true", "portfolio.contact.mail.poll-delay=100",
         "portfolio.contact.mail.from=portfolio@example.com",
         "portfolio.contact.mail.recipients=owner@example.com,dev@example.com",

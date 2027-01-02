@@ -1,5 +1,7 @@
 # Local two-instance exercise
 
+> **2027-01-01:** the admin was removed from the API, so there is no sign-in or admin session any more. What follows still holds for the session that carries the CSRF token.
+
 ## Scope
 
 `scripts/two-instance-review.py` starts an owned, disposable PostgreSQL 18 container, two actual packaged Spring Boot JVMs and a loopback Python round-robin proxy with session affinity. It uses synthetic addresses, an ephemeral shared HMAC key and a separate database. It does not use nginx, the real Cloudflare network or any VM. The configured proxy/edge ranges are documentation-only test addresses and must never be copied to production.
@@ -39,6 +41,6 @@ This exercise is not a proposal to add a second API to the small serving VM. Kee
 
 `compose.production.yaml` now runs `api` (instance A, 127.0.0.1:8080) and `api-b` (instance B, 127.0.0.1:8081) from the same JAR, configuration and database, each limited to 576 MiB. `PORTFOLIO_INSTANCE_NAME` names each one; every response carries `X-Instance`, and the public `GET /api/instance` returns `{"instance": "A"}` with `no-store`, so the pipeline page can show which instance served the visit.
 
-nginx balances with `hash $http_cf_connecting_ip consistent`: each visitor (the real address Cloudflare forwards) always reaches the same instance, which keeps the in-memory admin session, CSRF token and per-visitor rate limits consistent, as in the local exercise. If an instance fails, nginx retries idempotent requests on the other one. Admin sessions on the failed instance end and need a new login.
+nginx balances with `hash $http_cf_connecting_ip consistent`: each visitor (the real address Cloudflare forwards) always reaches the same instance, which keeps the in-memory session with its CSRF token and the per-visitor rate limits consistent, as in the local exercise. If an instance fails, nginx retries idempotent requests on the other one; sessions on the failed instance end and the site asks for a new CSRF token.
 
-Background work is safe with two instances: contact delivery claims rows with `FOR UPDATE SKIP LOCKED`, publication dispatch uses a lease, retention deletes are idempotent, and each instance refreshes the GitHub card snapshot independently (two GitHub calls every 15 minutes). Rate limits are per instance: the assistant's global budget is 100 questions per minute on each instance.
+Background work is safe with two instances: contact delivery claims rows with `FOR UPDATE SKIP LOCKED`, retention deletes are idempotent, and each instance refreshes the GitHub card snapshot independently (two GitHub calls every 15 minutes). Rate limits are per instance: the assistant's global budget is 100 questions per minute on each instance.

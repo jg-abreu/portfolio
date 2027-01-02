@@ -18,7 +18,7 @@ A recruiter spends a few seconds on a portfolio, and most portfolios are a templ
 
 **Lighthouse:** 97–98 Performance and 100 Accessibility, Best Practices and SEO on the audited pages
 
-**Back-end:** a Spring Boot API in production since November 14, 2026, running as 2 instances behind nginx and Cloudflare, with 182 tests ([`api/`](api/))
+**Back-end:** a Spring Boot API in production since November 14, 2026, running as 2 instances behind nginx and Cloudflare, with 96 tests ([`api/`](api/))
 
 [![João Abreu, back-end developer, Java and Spring Boot, open to internships](public/og/og-en.png)](https://joaoabreu.dev)
 
@@ -103,11 +103,11 @@ Server setup, from an empty instance to HTTPS, is documented step by step in [`d
 | Layer | Technologies |
 |---|---|
 | Front-end | Astro 7, TypeScript (strict), content collections, self-hosted Besley, Archivo and JetBrains Mono, plus a 516-byte font with the site's own arrows |
-| Back-end | Java 21, Spring Boot 4.1, Spring Security (GitHub OAuth with PKCE), Flyway, in [`api/`](api/): contact, visits, assistant and the GitHub profile card |
+| Back-end | Java 21, Spring Boot 4.1, Spring Security, Flyway, in [`api/`](api/): contact, visits, assistant and the GitHub profile card |
 | Database | PostgreSQL 18 |
 | Data | GitHub REST API and contributions, DEV API (build only), Google Books |
 | Infrastructure | AWS Lightsail (Ubuntu 24.04), nginx, Cloudflare, GitHub Actions, rsync over SSH |
-| Testing | Site: Node's built-in test runner, `astro check` · API: JUnit 5, Spring Security Test, Testcontainers (182 tests) |
+| Testing | Site: Node's built-in test runner, `astro check` · API: JUnit 5, Spring Security Test, Testcontainers (96 tests) |
 
 ### Project structure
 
@@ -145,7 +145,7 @@ npm test
 
 The site's suite runs on Node's built-in test runner, and `npm run build` type-checks with `astro check`. The build fails if the Portuguese strings drift from the English ones.
 
-The API has 182 tests, with JUnit 5, Spring Security Test and Testcontainers. How to run them: [`api/README.md`](api/README.md).
+The API has 96 tests, with JUnit 5, Spring Security Test and Testcontainers. How to run them: [`api/README.md`](api/README.md).
 
 ## License
 

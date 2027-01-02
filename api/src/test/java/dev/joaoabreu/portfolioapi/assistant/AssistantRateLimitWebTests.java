@@ -1,6 +1,5 @@
 package dev.joaoabreu.portfolioapi.assistant;
 
-import dev.joaoabreu.portfolioapi.auth.GitHubAdminUserService;
 import dev.joaoabreu.portfolioapi.auth.SecurityConfiguration;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -17,12 +16,10 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @WebMvcTest(value = AssistantController.class, properties = {
-        "portfolio.github.client-id=test-client", "portfolio.github.client-secret=test-secret",
-        "portfolio.github.redirect-uri=http://localhost/login/oauth2/code/github",
         "portfolio.assistant.rate-limit.requests-per-window=2",
         "portfolio.assistant.rate-limit.global-requests-per-window=3",
         "portfolio.assistant.rate-limit.window=1d" })
-@Import({SecurityConfiguration.class, GitHubAdminUserService.class, AssistantWebConfiguration.class,
+@Import({SecurityConfiguration.class, AssistantWebConfiguration.class,
         AssistantRateLimiter.class, AssistantErrorHandler.class})
 class AssistantRateLimitWebTests {
     @Autowired MockMvc mvc;

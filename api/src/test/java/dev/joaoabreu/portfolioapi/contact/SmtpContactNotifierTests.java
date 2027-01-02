@@ -43,8 +43,8 @@ class SmtpContactNotifierTests {
         assertThrows(MailSendException.class, () -> notifier.send(contact("visitor@example.com")));
     }
 
-    private ContactMessage.Detail contact(String email) {
-        return new ContactMessage.Detail(7, 0, "Test sender", email, "<b>Visitor content</b>",
-                Instant.parse("2026-11-13T03:00:00Z"), null, null, "pending");
+    private ContactMessage contact(String email) {
+        return new ContactMessage(7, "Test sender", email, "<b>Visitor content</b>",
+                Instant.parse("2026-11-13T03:00:00Z"));
     }
 }

@@ -49,17 +49,9 @@ services:
       SPRING_JPA_OPEN_IN_VIEW: "false"
       SERVER_SERVLET_SESSION_COOKIE_SECURE: "true"
       SERVER_FORWARD_HEADERS_STRATEGY: "NONE"
-      PORTFOLIO_ADMIN_UI_URL: ${ADMIN_UI_URL:-https://v2.joaoabreu.dev/en/admin/}
-      GITHUB_CLIENT_ID: ${GITHUB_CLIENT_ID:-}
-      GITHUB_CLIENT_SECRET: ${GITHUB_CLIENT_SECRET:-}
-      GITHUB_REDIRECT_URI: ${GITHUB_REDIRECT_URI:-https://v2.joaoabreu.dev/login/oauth2/code/github}
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
-      GOOGLE_BOOKS_API_KEY: ${GOOGLE_BOOKS_API_KEY:-}
-      PORTFOLIO_RECOMMENDATIONS_MEDIA_DIR: /data/recommendations
       PORTFOLIO_PROFILE_CARD_ENABLED: ${PROFILE_CARD_ENABLED:-false}
       PORTFOLIO_PROFILE_CARD_GITHUB_TOKEN: ${PROFILE_CARD_GITHUB_TOKEN:-}
-      PORTFOLIO_PUBLICATION_ENABLED: ${PUBLICATION_ENABLED:-false}
-      PUBLICATION_GITHUB_TOKEN: ${PUBLICATION_GITHUB_TOKEN:-}
       PORTFOLIO_VISITS_ENABLED: ${VISITS_ENABLED:-false}
       PORTFOLIO_VISITS_HMAC_KEY: ${VISITS_HMAC_KEY:-}
       PORTFOLIO_VISITS_IP_SOURCE: CLOUDFLARE_PROXY
@@ -72,11 +64,6 @@ services:
         source: ./portfolio-api.jar
         target: /app/portfolio-api.jar
         read_only: true
-        bind:
-          create_host_path: false
-      - type: bind
-        source: ./recommendations
-        target: /data/recommendations
         bind:
           create_host_path: false
     read_only: true

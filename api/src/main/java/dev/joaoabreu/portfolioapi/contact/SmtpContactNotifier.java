@@ -14,7 +14,7 @@ public class SmtpContactNotifier {
         this.properties = properties;
     }
 
-    public void send(ContactMessage.Detail contact) {
+    public void send(ContactMessage contact) {
         validateReplyTo(contact.email());
         var notification = new SimpleMailMessage();
         notification.setFrom(properties.from());

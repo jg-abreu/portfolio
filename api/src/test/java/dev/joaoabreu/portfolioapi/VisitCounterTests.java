@@ -48,8 +48,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @Import(TestcontainersConfiguration.class)
 @DirtiesContext
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
-        "portfolio.github.client-id=test-client", "portfolio.github.client-secret=test-secret",
-        "portfolio.github.redirect-uri=http://localhost/login/oauth2/code/github",
         "server.servlet.session.cookie.secure=false", "portfolio.visits.enabled=true", "portfolio.visits.hmac-key=synthetic-test-key-not-a-secret-1234567890",
         "portfolio.visits.cleanup-delay=3600000", "portfolio.contact.mail.enabled=false",
         "portfolio.contact.retention.enabled=false"

@@ -1,6 +1,5 @@
 package dev.joaoabreu.portfolioapi.assistant;
 
-import dev.joaoabreu.portfolioapi.auth.GitHubAdminUserService;
 import dev.joaoabreu.portfolioapi.auth.SecurityConfiguration;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
@@ -20,11 +19,9 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @WebMvcTest(value = AssistantController.class, properties = {
-        "portfolio.github.client-id=test-client", "portfolio.github.client-secret=test-secret",
-        "portfolio.github.redirect-uri=http://localhost/login/oauth2/code/github",
         "portfolio.assistant.rate-limit.requests-per-window=1000",
         "portfolio.assistant.rate-limit.global-requests-per-window=10000" })
-@Import({SecurityConfiguration.class, GitHubAdminUserService.class, AssistantWebConfiguration.class,
+@Import({SecurityConfiguration.class, AssistantWebConfiguration.class,
         AssistantRateLimiter.class, AssistantErrorHandler.class})
 class AssistantControllerTests {
     @Autowired MockMvc mvc;
@@ -145,17 +142,12 @@ class AssistantControllerTests {
     }
 
     @Test
-    void csrfExceptionDoesNotApplyToAdministrativeOrOtherRoutes() throws Exception {
-        mvc.perform(post("/api/admin/projects").with(oauth2Login().authorities(() -> "ROLE_ADMIN"))
-                        .contentType(MediaType.APPLICATION_JSON).content("{}"))
+    void csrfExceptionDoesNotApplyToOtherRoutes() throws Exception {
+        mvc.perform(post("/api/contact").contentType(MediaType.APPLICATION_JSON).content("{}"))
                 .andExpect(status().isForbidden());
-        mvc.perform(post("/api/auth/logout").with(oauth2Login().authorities(() -> "ROLE_ADMIN")))
-                .andExpect(status().isForbidden());
-        mvc.perform(get("/api/admin/session")).andExpect(status().isUnauthorized());
         mvc.perform(post(AssistantController.PATH + "/extra").contentType(MediaType.APPLICATION_JSON).content("{}"))
                 .andExpect(status().isForbidden());
-        mvc.perform(get(AssistantController.PATH).with(oauth2Login().authorities(() -> "ROLE_ADMIN")))
-                .andExpect(status().isForbidden());
+        mvc.perform(get(AssistantController.PATH)).andExpect(status().isUnauthorized());
         verifyNoInteractions(service);
     }
 }
