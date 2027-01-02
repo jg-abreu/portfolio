@@ -6,10 +6,10 @@ export type SectionKind = typeof sectionKinds[number];
 export type BookGroup = typeof bookGroups[number];
 export type ReadLanguage = typeof readLanguages[number];
 export type RecommendationCopy = { title: string; description: string; imageAlt: string };
-export type RecommendationData = {
+/** One recommendation: `image` is a file in src/assets/recommendations/, or the cover comes from Google Books. */
+export type Recommendation = {
   slug: string;
-  sectionId: number;
-  imageKey: string;
+  image: string;
   googleBooksId?: string;
   url: string;
   rating: number;
@@ -19,17 +19,10 @@ export type RecommendationData = {
   en: RecommendationCopy;
   pt: RecommendationCopy;
 };
-export type PublicRecommendation = { recommendationId: number; revision: string; draftVersion: number; data: RecommendationData };
 export type SectionTitle = { title: string; description: string };
-export type PublicSection = { id: number; slug: string; kind: SectionKind; url: string; en: SectionTitle; pt: SectionTitle;
-  items: PublicRecommendation[] };
-export type RecommendationSnapshot = { schemaVersion: 3; sections: PublicSection[] };
-
-export const emptyRecommendations = (): RecommendationSnapshot => ({ schemaVersion: 3, sections: [] });
-
-export function allRecommendations(snapshot: RecommendationSnapshot): PublicRecommendation[] {
-  return snapshot.sections.flatMap(section => section.items);
-}
+export type PublicSection = { slug: string; kind: SectionKind; url: string; en: SectionTitle; pt: SectionTitle; items: Recommendation[] };
+/** The contents of src/content/recommendations.json. */
+export type Recommendations = { sections: PublicSection[] };
 
 export function starFill(rating: number, star: number): 'full' | 'half' | 'empty' {
   return rating >= star ? 'full' : rating >= star - 0.5 ? 'half' : 'empty';
@@ -55,8 +48,6 @@ function text(value: unknown, max: number, required = true): value is string {
   return typeof value === 'string' && value.length <= max && (!required || value.trim().length > 0);
 }
 
-function positive(value: unknown): value is number { return Number.isSafeInteger(value) && Number(value) > 0; }
-
 function parseCopy(value: unknown): RecommendationCopy {
   if (!record(value) || !text(value.title, 150) || !text(value.description, 300) || !text(value.imageAlt, 200, false))
     throw new Error('Incomplete recommendation translation');
@@ -80,61 +71,49 @@ export function safeLink(value: unknown): value is string {
   }
 }
 
-function parseItem(item: unknown, kind: SectionKind, seen: { ids: Set<number>; slugs: Set<string>; revisions: Set<string> }): PublicRecommendation {
-  if (!record(item) || !positive(item.recommendationId) || !Number.isSafeInteger(item.draftVersion) || Number(item.draftVersion) < 0
-    || !text(item.revision, 36) || !/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/.test(item.revision)
-    || !record(item.data)) throw new Error('Invalid recommendation publication');
-  const data = item.data;
-  const googleBooksId = data.googleBooksId ?? '';
+function parseItem(item: unknown, kind: SectionKind, slugs: Set<string>): Recommendation {
+  if (!record(item)) throw new Error('Invalid recommendation');
+  const googleBooksId = item.googleBooksId ?? '';
+  const image = item.image ?? '';
+  const url = item.url ?? '';
+  const subtitle = item.subtitle ?? '';
   const book = kind === 'BOOKS';
-  const rating = Number(data.rating);
-  const readIn = data.readIn ?? null;
-  const image = text(data.imageKey, 68, false) && /^(?:|[0-9a-f]{64}\.png)$/.test(data.imageKey);
+  const rating = book ? Number(item.rating) : Number(item.rating ?? 0);
+  const readIn = item.readIn ?? null;
   if (!text(googleBooksId, 100, false) || (googleBooksId !== '' && !/^[A-Za-z0-9_-]{1,100}$/.test(googleBooksId))
-    || !text(data.slug, 100) || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(data.slug)
-    || !image || (googleBooksId !== '' && (data.imageKey !== '' || !book)) || (book && googleBooksId === '' && data.imageKey === '')
-    || !safeLink(data.url) || typeof data.rating !== 'number' || !Number.isFinite(rating) || !text(data.subtitle ?? '', 150, false)
-    || (book ? rating < 0.5 || rating > 5 || rating * 2 !== Math.round(rating * 2) || !bookGroups.includes(data.bookGroup as BookGroup)
-      || (readIn !== null && !readLanguages.includes(readIn as ReadLanguage))
-      : rating !== 0 || (data.bookGroup ?? null) !== null || readIn !== null)
-    || seen.ids.has(Number(item.recommendationId)) || seen.slugs.has(data.slug) || seen.revisions.has(item.revision))
+    || !text(item.slug, 100) || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(item.slug)
+    || !text(image, 104, false) || !/^(?:|[a-z0-9]+(?:-[a-z0-9]+)*\.png)$/.test(image)
+    || (googleBooksId !== '' && (image !== '' || !book)) || (book && googleBooksId === '' && image === '')
+    || !safeLink(url) || !Number.isFinite(rating) || !text(subtitle, 150, false)
+    || (book ? typeof item.rating !== 'number' || rating < 0.5 || rating > 5 || rating * 2 !== Math.round(rating * 2)
+      || !bookGroups.includes(item.bookGroup as BookGroup) || (readIn !== null && !readLanguages.includes(readIn as ReadLanguage))
+      : rating !== 0 || (item.bookGroup ?? null) !== null || readIn !== null)
+    || slugs.has(item.slug))
     throw new Error('Invalid or duplicate recommendation');
-  seen.ids.add(Number(item.recommendationId));
-  seen.slugs.add(data.slug);
-  seen.revisions.add(item.revision);
-  return {
-    recommendationId: Number(item.recommendationId), revision: item.revision, draftVersion: Number(item.draftVersion),
-    data: { slug: data.slug, sectionId: Number(data.sectionId) || 0, imageKey: data.imageKey as string,
-      ...(googleBooksId ? { googleBooksId } : {}), url: data.url, rating,
-      bookGroup: book ? data.bookGroup as BookGroup : null, readIn: book ? readIn as ReadLanguage | null : null,
-      subtitle: (data.subtitle ?? '') as string, en: parseCopy(data.en), pt: parseCopy(data.pt) },
-  };
+  slugs.add(item.slug);
+  return { slug: item.slug, image, ...(googleBooksId ? { googleBooksId } : {}), url, rating,
+    bookGroup: book ? item.bookGroup as BookGroup : null, readIn: book ? readIn as ReadLanguage | null : null,
+    subtitle, en: parseCopy(item.en), pt: parseCopy(item.pt) };
 }
 
-export function parseRecommendationSnapshot(value: unknown): RecommendationSnapshot {
-  if (record(value) && value.schemaVersion === 1 && Array.isArray(value.recommendations) && value.recommendations.length === 0)
-    return emptyRecommendations();
-  if (!record(value) || (value.schemaVersion !== 2 && value.schemaVersion !== 3) || !Array.isArray(value.sections) || value.sections.length > 50)
-    throw new Error('Invalid recommendation snapshot');
-  const legacy = value.schemaVersion === 2;
-  const seen = { ids: new Set<number>(), slugs: new Set<string>(), revisions: new Set<string>() };
-  const sectionIds = new Set<number>();
+/** Checks src/content/recommendations.json; anything it does not know is left out. */
+export function parseRecommendations(value: unknown): Recommendations {
+  if (!record(value) || !Array.isArray(value.sections) || value.sections.length > 50)
+    throw new Error('Invalid recommendations file');
+  const slugs = new Set<string>();
   const sectionSlugs = new Set<string>();
   let total = 0;
   const sections = value.sections.map((section: unknown): PublicSection => {
-    if (!record(section) || !positive(section.id) || sectionIds.has(Number(section.id))
-      || !sectionKinds.includes(section.kind as SectionKind) || (legacy && section.kind === 'LINK') || !Array.isArray(section.items))
+    if (!record(section) || !sectionKinds.includes(section.kind as SectionKind) || !Array.isArray(section.items))
       throw new Error('Invalid recommendation section');
     const kind = section.kind as SectionKind;
-    const slug = legacy ? `section-${Number(section.id)}` : section.slug;
-    const url = legacy ? '' : section.url ?? '';
-    if (!text(slug, 60) || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) || sectionSlugs.has(slug) || !safeLink(url)
+    const url = section.url ?? '';
+    if (!text(section.slug, 60) || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(section.slug) || sectionSlugs.has(section.slug) || !safeLink(url)
       || (kind === 'LINK' ? url === '' || section.items.length > 0 : url !== '' || section.items.length === 0)
       || (total += section.items.length) > 500) throw new Error('Invalid recommendation section');
-    sectionIds.add(Number(section.id));
-    sectionSlugs.add(slug);
-    return { id: Number(section.id), slug, kind, url, en: parseTitle(section.en), pt: parseTitle(section.pt),
-      items: section.items.map(item => parseItem(item, kind, seen)) };
+    sectionSlugs.add(section.slug);
+    return { slug: section.slug, kind, url, en: parseTitle(section.en), pt: parseTitle(section.pt),
+      items: section.items.map(item => parseItem(item, kind, slugs)) };
   });
-  return { schemaVersion: 3, sections };
+  return { sections };
 }

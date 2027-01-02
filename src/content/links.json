@@ -1,0 +1,44 @@
+{
+  "links": [
+    {
+      "title": "Portfolio",
+      "url": "https://joaoabreu.dev/en/",
+      "icon": "house"
+    },
+    {
+      "title": "Projects",
+      "url": "https://joaoabreu.dev/en/#projects",
+      "icon": "folder"
+    },
+    {
+      "title": "Résumé",
+      "url": "https://joaoabreu.dev/en/resume/",
+      "icon": "file-user"
+    },
+    {
+      "title": "Blog",
+      "url": "https://dev.to/joao_abreu",
+      "icon": "newspaper"
+    },
+    {
+      "title": "Recommendations",
+      "url": "https://joaoabreu.dev/en/recommendations/",
+      "icon": "bookmark"
+    },
+    {
+      "title": "LinkedIn",
+      "url": "https://www.linkedin.com/in/jo%C3%A3o-abreuuu/",
+      "icon": "linkedin"
+    },
+    {
+      "title": "GitHub",
+      "url": "https://github.com/jg-abreu",
+      "icon": "github"
+    },
+    {
+      "title": "Email",
+      "url": "mailto:jgabreudev@gmail.com",
+      "icon": "mail"
+    }
+  ]
+}

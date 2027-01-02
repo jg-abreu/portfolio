@@ -7,7 +7,7 @@ const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')
 const prefersLight = matchMedia('(prefers-color-scheme: light)');
 const toggles = document.querySelectorAll<HTMLButtonElement>('[data-theme-toggle]');
 // Same values as --bg in Base.astro.
-const barColors: Record<Theme, string> = { light: '#FFFFFF', dark: '#11141b' };
+const barColors: Record<Theme, string> = { light: '#F5F5F2', dark: '#0A0A0B' };
 
 function storedTheme(): Theme | null {
 	try {
@@ -44,7 +44,7 @@ function switchTo(theme: Theme, from: HTMLElement) {
 	const x = box.left + box.width / 2;
 	const y = box.top + box.height / 2;
 	const radius = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
-	// Keeps the header and wallpaper inside the page snapshot (see Base.astro) during the circle.
+	// Keeps the header inside the page snapshot (see Base.astro) during the circle.
 	themeRoot.classList.add('theme-switching');
 	const transition = document.startViewTransition(() => apply(theme));
 	transition.finished.finally(() => themeRoot.classList.remove('theme-switching'));

@@ -1,4 +1,29 @@
-# Projects are managed in the admin (/admin) and read from the API at build time.
-# Add an entry here only for a project that must live in the repository; each id needs a text file
-# in every locale (src/content/projects/en/<id>.md and src/content/projects/pt/<id>.md).
-[]
+# Projects shown on the site, in the order of `order`. Each id needs a text file in every locale
+# (src/content/projects/en/<id>.md and src/content/projects/pt/<id>.md); a cover is a file in
+# src/assets/case-studies/ and needs `coverAlt` in both texts. The schema is in src/content.config.ts.
+
+- id: tutoring-management-system
+  repo: tutoring-management-system
+  role: featured
+  order: 0
+  stack: [Java 21, Spring Boot 4.1, Spring Security, JWT, PostgreSQL 17, Docker, GitHub Actions]
+  homepage: https://tutoring.joaoabreu.dev
+  caseStudy: true
+  cover: tutoring-management-system.png
+  profiles:
+    - label: React client
+      url: https://github.com/jg-abreu/tutoring-management-system/tree/main/frontend
+
+- id: portfolio-api
+  repo: portfolio
+  role: secondary
+  order: 1
+  stack: [Java 21, Spring Boot 4.1, Spring Security, PostgreSQL 18, Flyway, Testcontainers, Docker Compose, nginx]
+
+- id: auditoria-noturna
+  repo: christmas-hackathon-2026
+  role: secondary
+  order: 2
+  stack: [PHP 8.4, Laravel 13, Blade, MySQL, Leaflet, PHPUnit, GitHub Actions]
+  homepage: https://auditoria.joaoabreu.dev
+  cover: auditoria-noturna.png

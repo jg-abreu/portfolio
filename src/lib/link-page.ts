@@ -1,10 +1,5 @@
 export type PageLink = { title: string; url: string; icon: string };
 export type LinkPage = { links: PageLink[] };
-export type LinkPageView = {
-  version: number; draft: LinkPage; published: LinkPage | null; defaults: LinkPage; pending: boolean;
-  publishedAt: string | null; updatedAt: string | null;
-};
-
 export const maxLinks = 20;
 export const maxTitle = 40;
 export const maxUrl = 300;
@@ -13,19 +8,6 @@ const site = 'joaoabreu.dev';
 const iconPattern = /^[a-z0-9-]{1,32}$/;
 const emailPattern = /^[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$/;
 const hostPattern = /^[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$/;
-
-export const defaultLinkPage: LinkPage = {
-  links: [
-    { title: 'Portfolio', url: `https://${site}/en/`, icon: 'house' },
-    { title: 'Projects', url: `https://${site}/en/projects/`, icon: 'folder' },
-    { title: 'Résumé', url: `https://${site}/en/resume/`, icon: 'file-user' },
-    { title: 'Blog', url: `https://${site}/en/blog/`, icon: 'newspaper' },
-    { title: 'Recommendations', url: `https://${site}/en/recommendations/`, icon: 'bookmark' },
-    { title: 'LinkedIn', url: 'https://www.linkedin.com/in/jo%C3%A3o-abreuuu/', icon: 'linkedin' },
-    { title: 'GitHub', url: 'https://github.com/jg-abreu', icon: 'github' },
-    { title: 'Email', url: 'mailto:jgabreudev@gmail.com', icon: 'mail' },
-  ],
-};
 
 export function linkTitleError(value: string): boolean {
   const title = value.trim();
@@ -60,14 +42,6 @@ export function parseLinkPage(value: unknown): LinkPage | null {
   if (!record(value) || !Array.isArray(value.links) || value.links.length === 0 || value.links.length > maxLinks) return null;
   const links = value.links.map(parseLink);
   return links.every((link): link is PageLink => link !== null) ? { links } : null;
-}
-
-export function isLinkPageView(value: unknown): value is LinkPageView {
-  return record(value) && Number.isSafeInteger(value.version) && (value.version as number) >= 0
-    && parseLinkPage(value.draft) !== null && parseLinkPage(value.defaults) !== null
-    && (value.published === null || parseLinkPage(value.published) !== null) && typeof value.pending === 'boolean'
-    && (value.publishedAt === null || typeof value.publishedAt === 'string')
-    && (value.updatedAt === null || typeof value.updatedAt === 'string');
 }
 
 export function localizedHref(url: string, locale: 'en' | 'pt'): string {

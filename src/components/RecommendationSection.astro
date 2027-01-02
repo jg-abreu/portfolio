@@ -9,18 +9,18 @@ import { bookCoverUrl } from '../lib/google-books';
 interface Props { section: PublicSection; locale: Locale }
 const { section, locale } = Astro.props;
 const labels = recommendationUi[locale];
-const images = import.meta.glob<{ default: ImageMetadata }>('../assets/recommendations-generated/*.png', { eager: true });
+const images = import.meta.glob<{ default: ImageMetadata }>('../assets/recommendations/*.png', { eager: true });
 function imageFor(key: string) {
-  const image = images[`../assets/recommendations-generated/${key}`]?.default;
+  const image = images[`../assets/recommendations/${key}`]?.default;
   if (!image) throw new Error(`Missing recommendation image: ${key}`);
   return image;
 }
 const books = section.kind === 'BOOKS';
 const groups = books
-  ? bookGroups.map(group => ({ id: group, title: labels.groups[group], items: section.items.filter(item => item.data.bookGroup === group) }))
+  ? bookGroups.map(group => ({ id: group, title: labels.groups[group], items: section.items.filter(item => item.bookGroup === group) }))
     .filter(group => group.items.length > 0)
   : [{ id: 'all', title: '', items: section.items }];
-const usesGoogle = section.items.some(item => item.data.googleBooksId);
+const usesGoogle = section.items.some(item => item.googleBooksId);
 const ratingLabel = (rating: number) => labels.rating.replace('{n}', rating.toLocaleString(locale === 'pt' ? 'pt-BR' : 'en-US'));
 const buttonLabel = (url: string) => (isAmazon(url) ? labels.buyAmazon : books ? labels.openBook : labels.openItem);
 ---
@@ -28,11 +28,11 @@ const buttonLabel = (url: string) => (isAmazon(url) ? labels.buyAmazon : books ?
   {groups.map(group => <div class="rec-group">
     {group.title && <h2>{group.title}</h2>}
     <ul class="rec-grid">
-      {group.items.map(({ data }) => <li class="rec-card" data-reveal>
+      {group.items.map(data => <li class="rec-card" data-reveal>
         <div class:list={['rec-media', { book: books }]}>
           {data.googleBooksId ? <img src={bookCoverUrl(data.googleBooksId)} alt={data[locale].imageAlt} width="184" height="276"
             loading="lazy" decoding="async" referrerpolicy="no-referrer" />
-            : data.imageKey ? <Image src={imageFor(data.imageKey)} alt={data[locale].imageAlt} widths={[240, 480]}
+            : data.image ? <Image src={imageFor(data.image)} alt={data[locale].imageAlt} widths={[240, 480]}
               sizes="240px" width={480} loading="lazy" decoding="async" />
             : <svg class="rec-placeholder" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v10H4Zm4 14h8m-4-4v4" /></svg>}
         </div>
@@ -72,7 +72,7 @@ const buttonLabel = (url: string) => (isAmazon(url) ? labels.buyAmazon : books ?
   .rec-stars { display: inline-flex; gap: .15rem; }
   .star { position: relative; display: inline-block; width: 1.15rem; height: 1.15rem; }
   .star svg { position: absolute; inset: 0; width: 100%; height: 100%; fill: var(--line); }
-  .star .fill { fill: #facc15; clip-path: inset(0 100% 0 0); }
+  .star .fill { fill: var(--fg); clip-path: inset(0 100% 0 0); }
   .star.full .fill { clip-path: none; }
   .star.half .fill { clip-path: inset(0 50% 0 0); }
   .rec-subtitle { margin: 0; color: var(--fg-muted); font-size: .95rem; }

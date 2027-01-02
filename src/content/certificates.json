@@ -1,0 +1,81 @@
+{
+  "profile": "https://cursos.alura.com.br/user/jgabreu2007",
+  "completedCourses": 22,
+  "items": [
+    {
+      "logo": "alura",
+      "kind": "track",
+      "issuer": "Alura",
+      "date": "2026-08-28",
+      "hours": 40,
+      "courses": 3,
+      "url": "https://cursos.alura.com.br/degree/certificate/89d78c01-7304-404a-9bb4-f22d1a857890",
+      "name": {
+        "pt": "Java Web: crie aplicações usando Spring Boot",
+        "en": "Java Web: build applications with Spring Boot"
+      }
+    },
+    {
+      "logo": "alura",
+      "kind": "track",
+      "issuer": "Alura",
+      "date": "2026-06-01",
+      "hours": 36,
+      "courses": 4,
+      "url": "https://cursos.alura.com.br/degree/certificate/917b28d2-10ee-4049-99d5-77031cb53b50",
+      "name": {
+        "pt": "Aprenda a programar em Java com Orientação a Objetos",
+        "en": "Learn to program in Java with Object Orientation"
+      }
+    },
+    {
+      "logo": "alura",
+      "kind": "track",
+      "issuer": "Alura",
+      "date": "2026-08-03",
+      "hours": 38,
+      "courses": 9,
+      "url": "https://cursos.alura.com.br/degree/certificate/e0b491f4-bb2e-4af5-aa07-23feefe2b846",
+      "name": {
+        "pt": "Praticando Java",
+        "en": "Practicing Java"
+      }
+    },
+    {
+      "logo": "alura",
+      "kind": "course",
+      "issuer": "Alura",
+      "date": "2026-09-23",
+      "hours": 10,
+      "url": "https://cursos.alura.com.br/certificate/5c1aad13-7067-4f97-b191-ad5e17701a98",
+      "name": {
+        "pt": "Java e refatoração: melhorando códigos com boas práticas",
+        "en": "Java and refactoring: improving code with best practices"
+      }
+    },
+    {
+      "logo": "alura",
+      "kind": "course",
+      "issuer": "Alura",
+      "date": "2026-09-03",
+      "hours": 8,
+      "url": "https://cursos.alura.com.br/certificate/0e3c664d-5fe6-44b5-93e7-1a4b5776b95d",
+      "name": {
+        "pt": "Java exceções: aprenda a criar, lançar e controlar exceções",
+        "en": "Java exceptions: learn how to create, throw and control exceptions"
+      }
+    },
+    {
+      "logo": "alura",
+      "kind": "course",
+      "issuer": "Alura",
+      "date": "2026-04-30",
+      "hours": 8,
+      "url": "https://cursos.alura.com.br/certificate/63b4efef-8f46-4378-b3be-467221392e7d",
+      "name": {
+        "pt": "Git e GitHub: compartilhando e colaborando em projetos",
+        "en": "Git and GitHub: sharing and collaborating on projects"
+      }
+    }
+  ]
+}

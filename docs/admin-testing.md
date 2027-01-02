@@ -1,5 +1,7 @@
 # Admin validation
 
+> **Status:** the admin screens were removed from the site in v3, together with `scripts/admin-session.test.ts` and the other admin tests. This file is kept as the record of the checks made while they existed.
+
 Run `npm test` for the browser-script regression checks and `npm run build` for type checking and the static EN/PT output.
 
 `scripts/admin-session.test.ts` executes the actual admin script with controlled HTTP responses and a minimal document harness. It checks that logout clears private form values, closes dialogs and removes the username; an expired session clears the workspace; and responses started before logout cannot render afterward. It does not replace a real browser or PostgreSQL integration test.

@@ -1,5 +1,7 @@
 # Automatic publication preparation
 
+> **Status:** since v3 the site has no admin screens and builds its content from files in the repository (`src/content/`), so `deploy.yml` no longer reads `PROJECTS_API_URL` or `RECOMMENDATIONS_API_URL` and nothing requests a publication. The queue and the dispatcher described here are still in the API until its admin code is removed. The rest of this file is the record of how publication worked.
+
 Selecting or withdrawing a public project/recommendation copy now records a durable build request in the API's V8 singleton queue, in the same database transaction as the selected-copy change. Draft creation, editing and archiving do not request builds. Rollback leaves neither a new selected copy nor its request committed.
 
 The optional dispatcher is disabled by default. The admin's EN/PT message reports disabled, pending, dispatching or dispatch accepted; it never interprets acceptance as a successful build/deployment. Existing per-item revision manifests remain the evidence of the static build being served. The status is private, cleared at logout and guarded against replies arriving after the workspace is hidden. Older review APIs without the status route show an unavailable message without preventing draft editing.

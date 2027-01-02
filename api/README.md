@@ -13,6 +13,8 @@ A static portfolio is fast, but it can't take a message, count a visit or let me
 
 **In production since November 14, 2026** · 2 instances behind nginx and Cloudflare · 182 tests
 
+> **Status:** since v3 the site has no admin screens and builds its projects, recommendations and links from files in the repository. The admin, publication and content routes described below are still in this API and will be removed in a later change.
+
 ## Contents
 
 - [Features](#features)
@@ -105,7 +107,7 @@ Requirements: JDK 21 and Docker with Compose (the Maven wrapper is included).
    ./mvnw spring-boot:run        # Windows: .\mvnw.cmd spring-boot:run
    ```
 
-3. Run the [Astro site](../README.md) (repository root) on port 4321. It proxies the API and OAuth routes, so open the admin through the site.
+3. Run the [Astro site](../README.md) (repository root) on port 4321. It proxies the API routes.
 
 Optional features are switched on with environment variables; each one is documented in [`docs/`](docs): [contact](docs/contact-delivery.md), [SMTP](docs/contact-smtp.md), [visits](docs/visits.md), [recommendations](docs/recommendations.md), [assistant](docs/assistant.md), [publication](docs/publication.md) and [profile card](docs/profile-card.md).
 

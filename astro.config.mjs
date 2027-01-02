@@ -1,8 +1,11 @@
 // @ts-check
 import { defineConfig } from 'astro/config';
 import sitemap from '@astrojs/sitemap';
+import { SHOW_BLOG, SHOW_PLUGINS } from './src/lib/flags.ts';
 
 const site = 'https://joaoabreu.dev';
+// Lists that became sections of the home page; their old addresses only redirect.
+const movedToHome = ['projects', 'plugins', 'blog'].flatMap((name) => [`${site}/en/${name}/`, `${site}/pt/${name}/`]);
 
 // https://astro.build/config
 export default defineConfig({
@@ -11,7 +14,6 @@ export default defineConfig({
 		server: {
 			proxy: {
 				'/api': 'http://localhost:8080',
-				'/oauth2': 'http://localhost:8080',
 			},
 		},
 	},
@@ -26,7 +28,7 @@ export default defineConfig({
 				"font-src 'self'",
 				"connect-src 'self' https://api.github.com https://github-contributions-api.jogruber.de",
 			],
-			// Sonar timing, reveals and syntax highlighting use inline style attributes.
+			// Reveal delays and a few per-item values are set with inline style attributes.
 			styleDirective: {
 				resources: ["'self'", { resource: "'unsafe-inline'", kind: 'attribute' }],
 			},
@@ -46,8 +48,9 @@ export default defineConfig({
 		sitemap({
 			// Each URL lists its other-language version as an hreflang alternate.
 			i18n: { defaultLocale: 'en', locales: { en: 'en-US', pt: 'pt-BR' } },
-			// The root and /links only redirect and the 404 page is not content.
-			filter: (page) => page !== `${site}/` && page !== `${site}/links/` && !page.includes('/404') && !page.includes('/admin'),
+			// The root, /links and the old lists only redirect, and the 404 page is not content.
+			// While the plugins are off the site, their pages only redirect too.
+			filter: (page) => page !== `${site}/` && page !== `${site}/links/` && !page.includes('/404') && !movedToHome.includes(page) && (SHOW_PLUGINS || !page.includes('/plugins/')) && (SHOW_BLOG || !page.includes('/blog/')),
 		}),
 	],
 });

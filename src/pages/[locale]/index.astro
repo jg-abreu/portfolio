@@ -1,17 +1,43 @@
 ---
+// Home: the site's one page. Entry with the figure, a strip of numbers, an "about" paragraph, then
+// numbered sections (projects, plugins, GitHub activity, pipeline, blog, experience,
+// contact), with the mascot in the corner. lib/flags.ts says which of them are on. The menu in layouts/Base.astro goes to these sections by
+// their ids. The order and the spacing follow the reference the owner chose (marujo.dev); the type,
+// the colors, the figure and every fact are his.
+import { Image } from 'astro:assets';
 import { getRelativeLocaleUrl } from 'astro:i18n';
 import { createHash } from 'node:crypto';
 import Base from '../../layouts/Base.astro';
+import ArticleDetail from '../../components/ArticleDetail.astro';
+import ContactForm from '../../components/ContactForm.astro';
+import DetailWindow from '../../components/DetailWindow.astro';
+import DownloadIcon from '../../components/DownloadIcon.astro';
 import Heatmap from '../../components/Heatmap.astro';
-import RepoGrid from '../../components/RepoGrid.astro';
-import TechGrid from '../../components/TechGrid.astro';
-import VisitCounter from '../../components/VisitCounter.astro';
-import { localeTags, locales, useTranslations, type Locale } from '../../i18n/ui';
+import Mascot from '../../components/Mascot.astro';
+import PipelineStages from '../../components/PipelineStages.astro';
+import PluginDetail from '../../components/PluginDetail.astro';
+import ProjectDetail from '../../components/ProjectDetail.astro';
+import { homeUi, type Fact } from '../../i18n/home';
+import { pluginUi } from '../../i18n/plugins';
+import { localeTags, locales, useTranslations, type Locale, type UiKey } from '../../i18n/ui';
 import { activityStats, heatmapCells, recentRepos } from '../../lib/activity';
+import { getBlogArticles } from '../../lib/blog-data';
 import { rioDate } from '../../lib/calendar';
-import { getContacts, getPracticeProfiles, getProjects, getStack } from '../../lib/content';
+import {
+	getAbout,
+	getContacts,
+	getPracticeProfiles,
+	getProjects,
+	getResumePath,
+	getStack,
+	obfuscatedMailto,
+} from '../../lib/content';
+import { projectCover } from '../../lib/covers';
 import { getGitHubSnapshot } from '../../lib/github';
-import { GITHUB_USER, PRACTICE_REPO, practiceStats } from '../../lib/github-data';
+import { getCertificates } from '../../lib/certificates';
+import { SHOW_BLOG, SHOW_PLUGINS, SHOW_PRACTICE } from '../../lib/flags';
+import { DEVTO_USER, GITHUB_USER, PRACTICE_REPO, practiceStats } from '../../lib/github-data';
+import { plugins, repoUrl } from '../../lib/plugins';
 
 export function getStaticPaths() {
 	return locales.map((locale) => ({ params: { locale } }));
@@ -19,30 +45,71 @@ export function getStaticPaths() {
 
 const locale = Astro.params.locale as Locale;
 const t = useTranslations(locale);
+const h = homeUi[locale];
 const localeTag = localeTags[locale];
 const numberFormat = new Intl.NumberFormat(localeTag);
 const dateFormat = new Intl.DateTimeFormat(localeTag, { dateStyle: 'medium', timeZone: 'UTC' });
+const path = (page: string) => getRelativeLocaleUrl(locale, page);
+const two = (n: number) => String(n).padStart(2, '0');
+// The sections number themselves in the order they are on the page, so one can be taken off.
+let sections = 0;
+const nextSection = () => two(++sections);
 
+const about = await getAbout(locale);
+// The last paragraph is the one about what he does today.
+const aboutWords = about.paragraphs[about.paragraphs.length - 1].split(/\s+/);
 const projects = await getProjects(locale);
+const pluginCopy = pluginUi[locale];
+const stack = await getStack();
+const stackItems = stack.flatMap((g) => g.items);
 const practiceProfiles = await getPracticeProfiles();
 const practiceRepoUrl = `https://github.com/${GITHUB_USER}/${PRACTICE_REPO}`;
 const contacts = await getContacts();
-const stackItems = (await getStack()).flatMap((g) => g.items);
+const email = contacts.find((c) => c.kind === 'email');
+const socials = contacts.flatMap((c) => (c.kind === 'email' ? [] : [c]));
+// The page's own language first.
+const resumes = [locale, ...locales.filter((l) => l !== locale)].flatMap((l) => {
+	const file = getResumePath(l);
+	return file ? [{ locale: l, file }] : [];
+});
 
 // Build snapshot of GitHub data; the browser refreshes the contributions live.
 const snapshot = getGitHubSnapshot();
 const today = snapshot?.generatedAt ?? '';
 const contributions = snapshot?.contributions ?? null;
 const cells = contributions ? heatmapCells(contributions, today) : [];
-const streak = contributions ? activityStats(contributions, rioDate()).currentStreak : null;
+const stats = contributions ? activityStats(contributions, rioDate()) : null;
 const practiceDays = snapshot?.practiceDays ?? [];
 // Practice days are days in Rio, so the streak is measured against today in Rio.
 const practice = practiceStats(practiceDays, rioDate());
-const repos = snapshot?.repos ? recentRepos(snapshot.repos, 6) : [];
-const descriptions = Object.fromEntries(projects.map((p) => [p.repo, p.tagline]));
+const repos = snapshot?.repos ? recentRepos(snapshot.repos, 5) : [];
+const descriptions: Record<string, string> = Object.fromEntries(projects.map((p) => [p.repo, p.tagline]));
+const publicRepos = snapshot?.profile?.publicRepos ?? null;
+const articles = snapshot?.articles?.length ?? 0;
+const facts: Fact[] = articles > 0 ? [...h.facts, [String(articles), h.articlesFact]] : h.facts;
 
-const count = (key: Parameters<typeof t>[0], n: number) => t(key).replace('{n}', String(n));
+// The six stops between a commit and the visitor's screen; the pipeline page tells each one.
+const stops = ['commit', 'build', 'ship', 'serve', 'edge', 'you'] as const;
+const posts = SHOW_BLOG ? getBlogArticles() : [];
+const certificates = getCertificates();
+const certificatePictures = import.meta.glob<ImageMetadata>('../../assets/certificates/*.png', { eager: true, import: 'default' });
+function certificatePicture(name: string): ImageMetadata {
+	const picture = certificatePictures[`../../assets/certificates/${name}.png`];
+	if (!picture) throw new Error(`src/assets/certificates/${name}.png is missing`);
+	return picture;
+}
+
+const count = (key: UiKey, n: number) => t(key).replace('{n}', String(n));
 const dayCount = (n: number) => (n === 1 ? t('leetcode.day') : count('leetcode.days', n));
+
+// What a profile link shows next to the network's name: the handle when the address has one.
+function handle(url: string): string {
+	const { hostname, pathname } = new URL(url);
+	const parts = decodeURIComponent(pathname).split('/').filter(Boolean);
+	if (parts.length === 1) return `@${parts[0]}`;
+	if (parts[0] === 'in' && parts.length === 2) return `in/${parts[1]}`;
+	return hostname;
+}
 
 // Structured data for search engines: who this page is about, with the public profiles.
 const personJsonLd = JSON.stringify({
@@ -53,400 +120,1814 @@ const personJsonLd = JSON.stringify({
 	jobTitle: t('home.role'),
 	address: { '@type': 'PostalAddress', addressLocality: 'Rio de Janeiro', addressCountry: 'BR' },
 	knowsAbout: stackItems,
-	sameAs: contacts.filter((c) => c.kind !== 'email').map((c) => c.url),
+	sameAs: socials.map((c) => c.url),
 }).replace(/</g, '\\u003c');
 
 Astro.csp?.insertScriptHash(`sha256-${createHash('sha256').update(personJsonLd).digest('base64')}`);
 ---
 
-<Base title={`${t('nav.home')} - João Abreu`} shareTitle={t('site.title')} visitsInPage>
+<Base>
 	<script slot="head" type="application/ld+json" is:inline set:html={personJsonLd} />
-	<main id="main" class="page">
-		<!-- Clean entry: who and what; contacts live on the Contact page and in the footer. The headline is the page's LCP element. -->
-		<section class="hero">
-			<p class="greeting" data-reveal>{t('home.greeting')}</p>
-			<h1>{t('home.headline')}</h1>
-			<p class="badges" data-reveal style="--d: 150ms">
-				<span class="badge"><span class="dot" aria-hidden="true"></span>{t('home.status')}</span>
-				<span class="badge">{t('home.location')}</span>
-				<VisitCounter locale={locale} variant="badge" />
-			</p>
-		</section>
-
-		<section class="band" aria-labelledby="contrib-heading">
-			<div class="card contrib" data-reveal>
-				<div class="card-head">
-					<h2 id="contrib-heading">
-						<svg viewBox="0 0 24 24" aria-hidden="true">
-							<path d="M9 21v-3c-4 1-4-2-6-2m12 5v-4c0-1-.3-1.5-1-2 3-.4 6-1.5 6-6a5 5 0 0 0-1-3c.2-1 .2-2-.2-3-1.4-.1-2.8.7-3.8 1.3a12 12 0 0 0-6 0C8 3.7 6.6 2.9 5.2 3c-.4 1-.4 2-.2 3a5 5 0 0 0-1 3c0 4.5 3 5.6 6 6-.7.5-1 1-1 2" />
-						</svg>
-						{t('home.contribTitle')}
-					</h2>
-					{
-						contributions && (
-							<div class="pills">
-								<p class="pill" data-live-block>
-									<strong data-live="contributions" data-value={contributions.total}>
-										{numberFormat.format(contributions.total)}
-									</strong>{' '}
-									{t('stats.contributions')}
-								</p>
-								<p class="pill">
-									{t('stats.streakNow')}{' '}
-									<strong data-home-streak data-day-one={t('leetcode.day')} data-day-many={t('leetcode.days')}>
-										{dayCount(streak ?? 0)}
-									</strong>
-								</p>
-							</div>
-						)
-					}
+	<main id="main" class="page home">
+		<!-- Entry: the figure, who, what, and where to go next. The headline is the page's LCP element. -->
+		<section class="hero" data-say="hero">
+			<div class="hero-main">
+				<!-- The mascot's place (components/Mascot.astro): here it is the engraving of Mercury, redrawn in loose
+				     squares; as the page scrolls it leaves for the corner and the squares become the small Mercury.
+				     The plain images are what shows without the script. Both are lazy, so only the theme's own file is fetched. -->
+				<div class="hero-figure" data-buddy-home>
+					{/* Lazy so only the theme's own figure is fetched (the other has no box); high priority because it is the page's largest picture. */}
+					<img class="figure-dark" src="/img/brand/mercurio-dark.webp" alt={t('home.figureAlt')} width="480" height="405" decoding="async" loading="lazy" fetchpriority="high" />
+					<img class="figure-light" src="/img/brand/mercurio-light.webp" alt={t('home.figureAlt')} width="480" height="405" decoding="async" loading="lazy" fetchpriority="high" />
 				</div>
+				<p class="mono kicker" data-reveal style="--d: 60ms">{h.kicker}</p>
+				<h1>
+					<span class="visually-hidden">{h.headline}</span>
+					<span class="line" aria-hidden="true">{t('home.greeting')}</span>
+					<span class="line faint" aria-hidden="true">{h.build}</span>
+					<span class="line turns" aria-hidden="true">
+						{h.things.map((thing, i) => <span style={`--k: ${i}`}>{thing}</span>)}
+					</span>
+				</h1>
+				<p class="lead" data-reveal style="--d: 120ms">{h.lead}</p>
+				<p class="actions" data-reveal style="--d: 180ms">
+					<a class="cta cta-primary" href="#contact">{h.talk}</a>
+					<a class="cta" href="#projects">{h.see} <span aria-hidden="true">↓</span></a>
+				</p>
 				{
-					contributions ? (
-						<Heatmap
-							cells={cells}
-							today={today}
-							localeTag={localeTag}
-							labelOne={t('activity.cellOne')}
-							labelMany={t('activity.cellMany')}
-							summary={t('activity.summary')}
-						/>
-					) : (
-						<p class="muted">{t('activity.noData')}</p>
+					resumes.length > 0 && (
+						<p class="cv" data-reveal style="--d: 240ms">
+							<span>{h.cv}</span>
+							{resumes.map((r) => (
+								<a class="chip" href={r.file} download>
+									<DownloadIcon /> {h.cvNames[r.locale]}
+								</a>
+							))}
+						</p>
 					)
 				}
 			</div>
+			<dl class="facts" data-reveal>
+				{
+					facts.map(([number, label, tone]) => (
+						<div>
+							<dt>{label}</dt>
+							<dd class:list={{ 'silver-num': tone === 'silver' }}>{number}</dd>
+						</div>
+					))
+				}
+			</dl>
 		</section>
 
-		{
-			practice && (
-				<section class="band" aria-labelledby="practice-heading">
-					<div class="card practice" data-reveal>
-						<div class="card-head">
-							<h2 id="practice-heading">
-								<svg viewBox="0 0 24 24" aria-hidden="true">
-									<path d="m8 7-5 5 5 5M16 7l5 5-5 5" />
-								</svg>
-								{t('home.practiceTitle')}
-							</h2>
-							<a class="btn btn-ghost" href={practiceRepoUrl}>
-								{t('practice.repo')} ↗
-							</a>
-						</div>
-						<dl
-							class="readings"
-							data-practice={JSON.stringify(practiceDays)}
-							data-day-one={t('leetcode.day')}
-							data-day-many={t('leetcode.days')}
-						>
-							<div>
-								<dt>{t('practice.activeDays')}</dt>
+		<!-- What he does today, in large type; scripts/home.ts lights it up word by word on scroll. -->
+		<section class="about" data-say="about">
+			<p data-words>{aboutWords.map((word) => <span class="word">{word} </span>)}</p>
+		</section>
+
+		<section class="sec" id="projects" data-say="projects" aria-labelledby="projects-heading">
+			<header class="sec-head" data-reveal>
+				<span class="sec-n">{nextSection()}</span>
+				<h2 id="projects-heading">{t('nav.projects')}</h2>
+			</header>
+			<ol class="rows">
+				{
+					projects.map((p, i) => {
+						const cover = projectCover(p.cover);
+						const detail = path(`projects/${p.id}/`);
+						return (
+							<li class:list={['row', { flip: i % 2 === 1 }]} data-reveal>
+								<div class="row-media">
+									{cover ? (
+										<div class="window">
+											<p class="window-bar" aria-hidden="true">
+												<i />
+												<i />
+												<i />
+												<span>{p.homepage ? new URL(p.homepage).host : `github.com/${GITHUB_USER}/${p.repo}`}</span>
+											</p>
+											<Image src={cover} alt={p.coverAlt ?? ''} widths={[640, 960, 1280]} sizes="(min-width: 56rem) 36rem, 100vw" />
+										</div>
+									) : (
+										p.result && (
+											<div class="note">
+												<p class="mono">{t('projects.result')}</p>
+												<p>{p.result}</p>
+											</div>
+										)
+									)}
+								</div>
+								<div class="row-text">
+									{h.awards[p.id] ? (
+										<p class="mono award-line">
+											{two(i + 1)} <span class="silver">{h.awards[p.id]}</span>
+										</p>
+									) : (
+										<p class="mono">
+											{two(i + 1)} — {p.role === 'featured' ? t('projects.featured') : `${GITHUB_USER}/${p.repo}`}
+										</p>
+									)}
+									<h3>{p.title}</h3>
+									<p class="row-desc">{p.tagline}</p>
+									<ul class="tags">
+										{p.stack.slice(0, 5).map((item) => <li>{item}</li>)}
+									</ul>
+									<p class="row-actions">
+										{/* Opens in a window (see the end of the page); the href is the same content as a page. */}
+										{p.role !== 'signal' && (
+											<a class="cta cta-primary" href={detail} data-detail-open={`project-${p.id}`}>
+												{t('projects.details')}
+											</a>
+										)}
+										{p.homepage ? (
+											<a class="text-link" href={p.homepage}>
+												{h.openSite} ↗
+											</a>
+										) : (
+											<a class="text-link" href={p.repoUrl}>
+												{t('projects.viewGitHub')} ↗
+											</a>
+										)}
+									</p>
+								</div>
+							</li>
+						);
+					})
+				}
+			</ol>
+		</section>
+
+		{SHOW_PLUGINS && (
+		<section class="sec" id="plugins" data-say="plugins" aria-labelledby="plugins-heading">
+			<header class="sec-head" data-reveal>
+				<span class="sec-n">{nextSection()}</span>
+				<h2 id="plugins-heading">{pluginCopy.labels.title}</h2>
+			</header>
+			<ol class="rows">
+				{
+					plugins.map((plugin, i) => {
+						const copy = pluginCopy.plugins[plugin.slug];
+						return (
+							<li class:list={['row', { flip: i % 2 === 0 }]} data-reveal>
+								<div class="row-media">
+									<div class="window shot">
+										<p class="window-bar" aria-hidden="true">
+											<i />
+											<i />
+											<i />
+											<span>{plugin.repo}</span>
+										</p>
+										<Image src={plugin.shots.plugin} alt="" widths={[640, 960, 1280]} sizes="(min-width: 56rem) 36rem, 100vw" />
+									</div>
+								</div>
+								<div class="row-text">
+									<p class="mono">
+										{two(i + 1)} — {h.plugin}
+									</p>
+									<h3>{copy.title}</h3>
+									<p class="row-desc">{copy.summary}</p>
+									<p class="row-actions">
+										<a class="cta cta-primary" href={path(`plugins/${plugin.slug}/`)} data-detail-open={`plugin-${plugin.slug}`}>
+											{t('projects.details')}
+										</a>
+										<a class="text-link" href={repoUrl(plugin)}>
+											{t('projects.viewGitHub')} ↗
+										</a>
+									</p>
+								</div>
+							</li>
+						);
+					})
+				}
+			</ol>
+		</section>
+		)}
+
+		<section class="sec" id="github" data-say="github" aria-labelledby="github-heading">
+			<header class="sec-head" data-reveal>
+				<span class="sec-n">{nextSection()}</span>
+				<h2 id="github-heading">{h.github}</h2>
+				<a class="sec-meta" href={`https://github.com/${GITHUB_USER}`}>@{GITHUB_USER} ↗</a>
+			</header>
+			{
+				contributions && stats ? (
+					<>
+						<dl class="big-stats" data-activity-stats data-day-one={t('leetcode.day')} data-day-many={t('leetcode.days')} data-reveal>
+							<div data-live-block>
+								<dt>{t('stats.contributions')}</dt>
 								<dd>
-									<strong data-stat="practiceDays">{numberFormat.format(practice.activeDays)}</strong>
+									<span data-live="contributions" data-value={contributions.total}>
+										{numberFormat.format(contributions.total)}
+									</span>
 								</dd>
 							</div>
 							<div>
-								<dt>{t('practice.currentStreak')}</dt>
-								<dd>
-									<strong data-stat="practiceCurrent">{dayCount(practice.currentStreak)}</strong>
-								</dd>
+								<dt>{h.activeDays}</dt>
+								<dd data-stat="activeDays">{numberFormat.format(stats.activeDays)}</dd>
+							</div>
+							<div>
+								<dt>{t('stats.streakNow')}</dt>
+								<dd data-stat="currentStreak">{dayCount(stats.currentStreak)}</dd>
 							</div>
 							<div>
 								<dt>{t('practice.longestStreak')}</dt>
-								<dd>
-									<strong data-stat="practiceStreak">{dayCount(practice.longestStreak)}</strong>
-								</dd>
+								<dd data-stat="longestStreak">{dayCount(stats.longestStreak)}</dd>
+							</div>
+						</dl>
+						<div class="panel" data-reveal>
+							<Heatmap
+								cells={cells}
+								today={today}
+								localeTag={localeTag}
+								labelOne={t('activity.cellOne')}
+								labelMany={t('activity.cellMany')}
+								summary={t('activity.summary')}
+							/>
+							<p class="small">{h.liveNote}</p>
+						</div>
+					</>
+				) : (
+					<p class="small empty">{t('activity.noData')}</p>
+				)
+			}
+
+			{
+				repos.length > 0 && (
+					<div data-reveal>
+						<div class="sub-head">
+							<h3>{h.recentRepos}</h3>
+							{publicRepos !== null && (
+								<span class="mono">
+									{publicRepos} {h.publicRepos}
+								</span>
+							)}
+						</div>
+						<ul class="list">
+							{repos.map((repo) => (
+								<li>
+									<a href={repo.url}>
+										<span class="list-name">{repo.name}</span>
+										<span class="list-desc">{descriptions[repo.name] ?? repo.description ?? ''}</span>
+										<span class="mono">{repo.language ?? ''}</span>
+										<span aria-hidden="true">↗</span>
+									</a>
+								</li>
+							))}
+						</ul>
+					</div>
+				)
+			}
+
+			{
+				SHOW_PRACTICE && practice && (
+					<div data-reveal>
+						<div class="sub-head">
+							<h3>{t('home.practiceTitle')}</h3>
+							<a class="mono" href={practiceRepoUrl}>
+								{PRACTICE_REPO} ↗
+							</a>
+						</div>
+						<dl class="facts plain" data-practice={JSON.stringify(practiceDays)}>
+							<div>
+								<dt>{t('practice.activeDays')}</dt>
+								<dd data-stat="practiceDays">{numberFormat.format(practice.activeDays)}</dd>
+							</div>
+							<div>
+								<dt>{t('practice.currentStreak')}</dt>
+								<dd data-stat="practiceCurrent">{dayCount(practice.currentStreak)}</dd>
+							</div>
+							<div>
+								<dt>{t('practice.longestStreak')}</dt>
+								<dd data-stat="practiceStreak">{dayCount(practice.longestStreak)}</dd>
 							</div>
 							<div>
 								<dt>{t('practice.last')}</dt>
 								<dd>
-									<strong>
-										<time data-stat="practiceLast" datetime={practice.lastDay}>
-											{dateFormat.format(new Date(`${practice.lastDay}T00:00:00Z`))}
-										</time>
-									</strong>
+									<time data-stat="practiceLast" datetime={practice.lastDay}>
+										{dateFormat.format(new Date(`${practice.lastDay}T00:00:00Z`))}
+									</time>
 								</dd>
 							</div>
 						</dl>
-						<p class="note">{t('practice.note')}</p>
-						{
-							practiceProfiles.length > 0 && (
-								<ul class="profiles" aria-label={t('practice.profiles')}>
-									{practiceProfiles.map((p) => (
-										<li>
-											<a class="btn" href={p.url}>
-												{p.label} ↗
-											</a>
-										</li>
-									))}
-								</ul>
-							)
-						}
+						<p class="small">{t('practice.note')}</p>
+						{practiceProfiles.length > 0 && (
+							<ul class="tags" aria-label={t('practice.profiles')}>
+								{practiceProfiles.map((p) => (
+									<li>
+										<a href={p.url}>{p.label} ↗</a>
+									</li>
+								))}
+							</ul>
+						)}
 					</div>
-				</section>
-			)
-		}
+				)
+			}
+		</section>
 
-		<!-- The site's flagship: how this page reached the visitor (pages/[locale]/pipeline.astro). -->
-		<section class="band" aria-labelledby="journey-heading">
-			<a class="card journey-teaser" href={getRelativeLocaleUrl(locale, 'pipeline/')} data-reveal>
-				<p class="journey-kicker">{t('journey.kicker')}</p>
-				<h2 id="journey-heading">{t('pipeline.heading')}</h2>
-				<p class="muted">{t('home.journeyBody')}</p>
-				<ol class="route" aria-hidden="true">
+		<!-- How the site itself is delivered: six stops on one line, which a light travels from the commit to the visitor; the pipeline page tells each stage. -->
+		<section class="sec" id="pipeline" data-say="pipeline" aria-labelledby="pipeline-heading">
+			<header class="sec-head" data-reveal>
+				<span class="sec-n">{nextSection()}</span>
+				<h2 id="pipeline-heading">{t('nav.pipeline')}</h2>
+				<a class="sec-meta" href={path('pipeline/')} data-detail-open="pipeline-stages">
+					{h.stages} →
+				</a>
+			</header>
+			<p class="statement" data-reveal>{t('pipeline.heading')}</p>
+			<p class="sec-lead" data-reveal>{t('pipeline.when')}</p>
+			<div class="track" data-track data-reveal>
+				<span class="rail" aria-hidden="true"><i></i><b></b></span>
+				<ol>
 					{
-						(['commit', 'build', 'ship', 'serve', 'edge', 'you'] as const).map((id) => (
-							<li>{t(`pipeline.${id}.name`)}</li>
+						stops.map((id, i) => (
+							<li>
+								<span class="track-node" aria-hidden="true"></span>
+								<span class="mono">{two(i + 1)}</span>
+								<strong>{t(`pipeline.${id}.name` as UiKey)}</strong>
+								<span class="what">{t(`journey.${id}.short` as UiKey)}</span>
+							</li>
 						))
 					}
 				</ol>
-				<span class="btn btn-primary">{t('home.journeyCta')} →</span>
-			</a>
+			</div>
 		</section>
 
-		{
-			repos.length > 0 && (
-				<section class="band" aria-labelledby="repos-heading">
-					<header class="band-head split-head" data-reveal>
-						<div>
-							<h2 id="repos-heading">
-								<svg viewBox="0 0 24 24" aria-hidden="true">
-									<path d="M9 21v-3c-4 1-4-2-6-2m12 5v-4c0-1-.3-1.5-1-2 3-.4 6-1.5 6-6a5 5 0 0 0-1-3c.2-1 .2-2-.2-3-1.4-.1-2.8.7-3.8 1.3a12 12 0 0 0-6 0C8 3.7 6.6 2.9 5.2 3c-.4 1-.4 2-.2 3a5 5 0 0 0-1 3c0 4.5 3 5.6 6 6-.7.5-1 1-1 2" />
-								</svg>
-								{t('home.reposTitle')}
-							</h2>
-							<p>{t('home.reposBody')}</p>
-						</div>
-						<a class="btn" href={`https://github.com/${GITHUB_USER}?tab=repositories`}>
-							{t('home.reposAll')} ↗
-						</a>
-					</header>
-					<div data-reveal>
-						<RepoGrid
-							repos={repos}
-							descriptions={descriptions}
-							localeTag={localeTag}
-							pushedLabel={t('activity.pushed')}
-							starsLabel={t('home.stars')}
-						/>
-					</div>
-				</section>
-			)
-		}
-
-		<section class="band" aria-labelledby="tech-heading">
-			<header class="band-head" data-reveal>
-				<h2 id="tech-heading">
-					<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-6-4-6 4Z"></path></svg>
-					{t('home.techTitle')}
-				</h2>
-				<p>{t('home.techBody')}</p>
+		{SHOW_BLOG && (
+		<section class="sec" id="blog" data-say="blog" aria-labelledby="blog-heading">
+			<header class="sec-head" data-reveal>
+				<span class="sec-n">{nextSection()}</span>
+				<h2 id="blog-heading">{t('nav.blog')}</h2>
+				<a class="sec-meta" href={`https://dev.to/${DEVTO_USER}`}>{t('blog.all')} ↗</a>
 			</header>
-			<div data-reveal>
-				<TechGrid items={stackItems} />
+			<p class="sec-lead" data-reveal>{t('blog.body')}</p>
+			{
+				posts.length > 0 ? (
+					<ul class="list posts" data-reveal>
+						{posts.map((post) => (
+							<li>
+								<a href={path(`blog/${post.slug}/`)} data-detail-open={`post-${post.slug}`}>
+									<span class="list-name">{post.title}</span>
+									<span class="list-desc">{post.tags.map((tag) => `#${tag}`).join(' ')}</span>
+									<time class="mono" datetime={post.publishedAt}>
+										{dateFormat.format(new Date(`${post.publishedAt}T00:00:00Z`))}
+									</time>
+									<span aria-hidden="true">→</span>
+								</a>
+							</li>
+						))}
+					</ul>
+				) : (
+					<p class="small empty">{t('blog.empty')}</p>
+				)
+			}
+		</section>
+		)}
+
+		<section class="sec" id="journey" data-say="journey" aria-labelledby="journey-heading">
+			<header class="sec-head" data-reveal>
+				<span class="sec-n">{nextSection()}</span>
+				<h2 id="journey-heading">{h.journey}</h2>
+				{resumes.length > 0 && (
+					<a class="sec-meta" href={resumes[0].file} download>
+						<DownloadIcon /> {t('resume.download')}
+					</a>
+				)}
+			</header>
+			<ol class="timeline">
+				{
+					h.timeline.map((entry) => (
+						<li data-reveal>
+							<p class="when">
+								<span class="mono">{entry.when}</span>
+								<span class:list={['kind', { work: entry.kind === 'work' }]}>{entry.kind === 'work' ? h.work : h.study}</span>
+							</p>
+							<div>
+								<h3>
+									{entry.title}
+									{entry.current && <span class="mono"> · {h.current}</span>}
+								</h3>
+								<p class="role">{entry.role}</p>
+								{entry.items && (
+									<ul>
+										{entry.items.map((item) => (
+											<li>{item}</li>
+										))}
+									</ul>
+								)}
+							</div>
+						</li>
+					))
+				}
+			</ol>
+			<div class="split" data-reveal>
+				<div>
+					<h3 class="sub">{t('stack.title')}</h3>
+					<dl class="pairs">
+						{stack.map((group) => (
+							<div>
+								<dt class="mono">{t(`stack.${group.id}` as UiKey)}</dt>
+								<dd>{group.items.join(', ')}</dd>
+							</div>
+						))}
+					</dl>
+				</div>
+				<div>
+					<h3 class="sub">{h.certificates}</h3>
+					<ul class="certs">
+						{certificates.items.map((c) => (
+							<li>
+								<a href={c.url}>
+									<Image
+										src={certificatePicture(c.logo)}
+										alt=""
+										width={88}
+										height={88}
+										widths={[88, 176, 264]}
+										sizes="5.5rem"
+										loading="lazy"
+									/>
+									<strong>{c.name[locale]}</strong>
+									<span class="mono">
+										{c.kind === 'track' ? h.certTrack : h.certCourse} · {h.certHours.replace('{n}', String(c.hours))}
+									</span>
+									<span class="mono">
+										{c.issuer} · {c.date.slice(0, 4)}
+									</span>
+								</a>
+							</li>
+						))}
+					</ul>
+					<a class="mono cert-all" href={certificates.profile}>
+						{h.certAll.replace('{n}', String(certificates.completedCourses))} ↗
+					</a>
+				</div>
+			</div>
+		</section>
+
+		<section class="sec contact" id="contact" data-say="contact" aria-labelledby="contact-heading">
+			<header class="sec-head" data-reveal>
+				<span class="sec-n">{nextSection()}</span>
+				<h2 id="contact-heading">{t('nav.contact')}</h2>
+			</header>
+			<p class="contact-title" data-reveal>{t('contact.form')}</p>
+			<p class="contact-body" data-reveal style="--d: 80ms">{t('contact.body')}</p>
+			{
+				email && email.kind === 'email' && (
+					<p class="mail" data-reveal style="--d: 140ms">
+						<Fragment set:html={obfuscatedMailto(email.address)} />
+						<button type="button" data-copy data-done={h.copied} hidden>
+							{h.copy}
+						</button>
+					</p>
+				)
+			}
+			<div class="split" data-reveal>
+				<div>
+					<h3 class="sub">{t('contact.send')}</h3>
+					<ContactForm locale={locale} />
+				</div>
+				<div>
+					<h3 class="sub">{t('contact.connect')}</h3>
+					<ul class="list">
+						{socials.map((c) => (
+							<li>
+								<a href={c.url}>
+									<span class="list-name">{c.label}</span>
+									<span class="list-desc">{handle(c.url)}</span>
+									<span aria-hidden="true">↗</span>
+								</a>
+							</li>
+						))}
+					</ul>
+					{resumes.length > 0 && (
+						<>
+							<h3 class="sub cv-title">{h.cv}</h3>
+							<p class="cv left">
+								{resumes.map((r) => (
+									<a class="chip" href={r.file} download>
+										<DownloadIcon /> {h.cvNames[r.locale]}
+									</a>
+								))}
+							</p>
+						</>
+					)}
+				</div>
 			</div>
 		</section>
 	</main>
+
+	<!-- What "details" opens: each one in a window over this page (components/DetailWindow.astro). -->
+	{
+		projects
+			.filter((p) => p.role !== 'signal')
+			.map((p) => (
+				<DetailWindow id={`project-${p.id}`} label={p.title} close={t('projects.close')}>
+					<ProjectDetail locale={locale} id={p.id} windowed />
+				</DetailWindow>
+			))
+	}
+	<DetailWindow id="pipeline-stages" label={t('pipeline.heading')} close={t('projects.close')}>
+		<PipelineStages locale={locale} path={path('')} windowed />
+	</DetailWindow>
+	{
+		SHOW_PLUGINS && plugins.map((plugin) => (
+			<DetailWindow id={`plugin-${plugin.slug}`} label={pluginCopy.plugins[plugin.slug].title} close={t('projects.close')}>
+				<PluginDetail locale={locale} slug={plugin.slug} windowed />
+			</DetailWindow>
+		))
+	}
+	{
+		posts.map((post) => (
+			<DetailWindow id={`post-${post.slug}`} label={post.title} close={t('projects.close')} narrow>
+				<ArticleDetail locale={locale} article={post} windowed />
+			</DetailWindow>
+		))
+	}
+
+	<Mascot
+		lines={h.mascot}
+		labelTop={h.mascotTop}
+		labelDock={t('assistant.open')}
+		dark="/img/brand/mercurio-dark.webp"
+		light="/img/brand/mercurio-light.webp"
+	/>
 </Base>
 
 <script>
 	import '../../scripts/github-live';
-	import '../../scripts/card-glow';
+	import '../../scripts/home';
 </script>
 
 <style>
-	/* Pipeline teaser: a card with the six stops of the journey, the whole card is the link. */
-	.journey-teaser {
+	.home {
+		/* Two quiet tones on top of the palette: text not lit yet, and hairlines. The faint tone keeps
+		   3:1 against the background, the least for large text, so it is stronger on the light theme. */
+		--faint: color-mix(in srgb, var(--fg) 38%, var(--bg));
+		--hair: color-mix(in srgb, var(--fg) 14%, transparent);
+	}
+
+	:global(:root[data-theme='light']) .home {
+		--faint: color-mix(in srgb, var(--fg) 46%, var(--bg));
+	}
+
+	@media (prefers-color-scheme: light) {
+		:global(:root:not([data-theme])) .home {
+			--faint: color-mix(in srgb, var(--fg) 46%, var(--bg));
+		}
+	}
+
+	.mono {
+		margin: 0;
+		color: var(--fg-muted);
+		font-family: var(--font-mono);
+		font-size: 0.75rem;
+		font-weight: 400;
+		line-height: 1.5;
+		text-decoration: none;
+	}
+
+	.small {
+		margin: 0;
+		color: var(--fg-muted);
+		font-size: 0.8125rem;
+		line-height: 1.5;
+	}
+
+	/* ---- Entry ---- */
+
+	.hero {
+		display: grid;
+		grid-template-rows: 1fr auto;
+		min-height: calc(100svh - 4.5rem);
+	}
+
+	.hero-main {
+		display: grid;
+		align-content: center;
+		justify-items: center;
+		padding-block: 1.5rem 2.5rem;
+		text-align: center;
+	}
+
+	.hero-figure {
+		display: grid;
+		align-content: center;
+		width: min(15rem, 62%, 27vh);
+		aspect-ratio: 480 / 405;
+		margin-bottom: 1.5rem;
+		pointer-events: none;
+	}
+
+	/* Once the mascot is on the page it draws the engraving itself, and it is the way into the assistant. */
+	:global(:root[data-has-buddy]) .hero-figure img {
+		visibility: hidden;
+	}
+
+	:global(:root[data-has-buddy] .assistant-launch) {
+		display: none;
+	}
+
+	.hero-figure img {
 		display: block;
-		padding: clamp(1.5rem, 4vw, 2.5rem);
+		width: 100%;
+		height: auto;
+	}
+
+	.hero-figure .figure-light,
+	:global(:root[data-theme='light']) .hero-figure .figure-dark {
+		display: none;
+	}
+
+	:global(:root[data-theme='light']) .hero-figure .figure-light {
+		display: block;
+	}
+
+	@media (prefers-color-scheme: light) {
+		:global(:root:not([data-theme])) .hero-figure .figure-dark {
+			display: none;
+		}
+
+		:global(:root:not([data-theme])) .hero-figure .figure-light {
+			display: block;
+		}
+	}
+
+	.kicker {
+		margin-bottom: 1rem;
+	}
+
+	h1 {
+		margin: 0;
+		font-size: clamp(2.2rem, 6.4vw, 3.5rem);
+		line-height: 1.08;
+	}
+
+	h1 .line {
+		display: block;
+	}
+
+	.faint {
+		color: var(--faint);
+	}
+
+	/* The things he builds share one line and take turns; with reduced motion only the first shows. */
+	h1 .turns {
+		display: grid;
+		justify-items: center;
+	}
+
+	.turns > span {
+		grid-area: 1 / 1;
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.turns > span:not(:first-child) {
+			display: none;
+		}
+	}
+
+	@media (prefers-reduced-motion: no-preference) {
+		.turns > span {
+			opacity: 0;
+			animation: home-turn 9s var(--ease) infinite;
+			animation-delay: calc(var(--k) * 3s);
+		}
+	}
+
+	@keyframes home-turn {
+		0% {
+			opacity: 0;
+			transform: translateY(0.3em);
+		}
+		5%,
+		30% {
+			opacity: 1;
+			transform: none;
+		}
+		35%,
+		100% {
+			opacity: 0;
+			transform: translateY(-0.3em);
+		}
+	}
+
+	.lead {
+		max-width: 31rem;
+		margin: 1.25rem 0 0;
+		color: var(--fg-muted);
+		font-size: 1rem;
+		line-height: 1.55;
+	}
+
+	.actions {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: center;
+		gap: 0.65rem;
+		margin: 2rem 0 0;
+	}
+
+	.cta {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.5rem;
+		height: 2.9rem;
+		padding: 0 1.4rem;
+		background: var(--surface-2);
+		border-radius: 999px;
+		color: var(--fg);
+		font-size: 0.9375rem;
+		font-weight: 500;
+		text-decoration: none;
+	}
+
+	.cta-primary {
+		background: var(--fg);
+		color: var(--on-accent);
+	}
+
+	.cv {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: center;
+		gap: 0.5rem;
+		margin: 1.4rem 0 0;
+		color: var(--fg-muted);
+		font-size: 0.8125rem;
+	}
+
+	.cv.left {
+		justify-content: flex-start;
+		margin-top: 1rem;
+	}
+
+	.cv > span {
+		margin-right: 0.35rem;
+	}
+
+	.chip {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.4rem;
+		padding: 0.45rem 0.85rem;
+		border: 1px solid var(--hair);
+		border-radius: 999px;
+		color: var(--fg);
+		font-weight: 500;
+		text-decoration: none;
+	}
+
+	@media (prefers-reduced-motion: no-preference) {
+		.cta,
+		.chip {
+			transition:
+				background-color 0.2s,
+				border-color 0.2s,
+				opacity 0.2s;
+		}
+	}
+
+	.cta:hover {
+		opacity: 0.85;
+	}
+
+	.chip:hover {
+		border-color: var(--fg-muted);
+	}
+
+	/* A project's number next to the prize it won; the prize goes to its own line when it does not fit. */
+	.award-line {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.4rem 0.6rem;
+	}
+
+	/* Strip of numbers: the label is first in the markup, the number shows on top. */
+	.facts {
+		display: grid;
+		grid-template-columns: repeat(4, minmax(0, 1fr));
+		margin: 0;
+		border-top: 1px solid var(--hair);
+	}
+
+	.facts > div {
+		display: flex;
+		flex-direction: column-reverse;
+		justify-content: flex-end;
+		gap: 0.35rem;
+		padding: 1.25rem 1.25rem 1.6rem;
+		border-left: 1px solid var(--hair);
+	}
+
+	.facts > div:first-child {
+		padding-left: 0;
+		border-left: 0;
+	}
+
+	.facts dt {
+		color: var(--fg-muted);
+		font-size: 0.8125rem;
+		line-height: 1.4;
+	}
+
+	.facts dd {
+		margin: 0;
+		font-size: 1.375rem;
+		font-weight: 500;
+		letter-spacing: -0.01em;
+		line-height: 1.2;
+	}
+
+	.facts.plain {
+		margin-top: 0.5rem;
+		border-top: 0;
+	}
+
+	/* ---- About ---- */
+
+	.about {
+		padding-block: clamp(5rem, 15vw, 9rem);
+	}
+
+	.about p {
+		max-width: 54rem;
+		margin: 0 auto;
+		font-family: var(--font-title);
+		/* Never under 1.5rem: from there it is large text, which the faint tone is strong enough for. */
+		font-size: clamp(1.5rem, 3.7vw, 2.5rem);
+		font-weight: 500;
+		letter-spacing: -0.02em;
+		line-height: 1.22;
+	}
+
+	/* The dim state exists only while scripts/home.ts is driving it. */
+	.about p[data-words-ready] .word {
+		color: var(--faint);
+		transition: color 0.35s;
+	}
+
+	.about p[data-words-ready] .word.on {
+		color: var(--fg);
+	}
+
+	/* ---- Numbered sections ---- */
+
+	.sec {
+		padding-top: clamp(4.5rem, 9vw, 6.75rem);
+		/* The section's own top padding already clears the floating menu. */
+		scroll-margin-top: -5.5rem;
+	}
+
+	.sec-head {
+		display: flex;
+		align-items: center;
+		gap: 0.75rem;
+		padding-bottom: 1.15rem;
+		border-bottom: 1px solid var(--hair);
+	}
+
+	.sec-n {
+		padding: 0.2rem 0.45rem;
+		background: var(--surface-2);
+		border-radius: 0.5rem;
+		color: var(--fg-muted);
+		font-family: var(--font-mono);
+		font-size: 0.75rem;
+	}
+
+	/* Small labels stay in the text face; the display face is for the large titles. */
+	.sec-head h2,
+	.sub-head h3,
+	h3.sub,
+	.timeline h3 {
+		margin: 0;
+		font-family: var(--font-sans) !important;
+		font-size: 0.9375rem;
+		font-weight: 500 !important;
+		letter-spacing: 0 !important;
+	}
+
+	.sec-meta {
+		margin-left: auto;
+		color: var(--fg-muted);
+		font-size: 0.875rem;
+		text-decoration: none;
+	}
+
+	/* A bigger area to tap, with the text where it was. */
+	.sec-meta,
+	a.mono {
+		padding-block: 0.7rem;
+		margin-block: -0.7rem;
+	}
+
+	.sec-meta:hover,
+	a.mono:hover {
+		color: var(--fg);
+	}
+
+	/* ---- Projects and plugins: picture on one side, text on the other, alternating ---- */
+
+	.rows {
+		display: grid;
+		gap: clamp(3.5rem, 9vw, 6.5rem);
+		margin: 0;
+		padding: clamp(2.5rem, 6vw, 3.75rem) 0 0;
+		list-style: none;
+	}
+
+	.row {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		align-items: center;
+		gap: 2rem;
+	}
+
+	@media (min-width: 56rem) {
+		.row {
+			grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+			gap: 4.5rem;
+		}
+
+		.row.flip {
+			grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+		}
+
+		.row.flip .row-media {
+			order: 2;
+		}
+	}
+
+	.window {
 		overflow: hidden;
-		background:
-			radial-gradient(80% 120% at 100% 0%, color-mix(in srgb, var(--accent) 22%, transparent), transparent 60%),
-			color-mix(in srgb, var(--surface) 92%, transparent);
+		background: var(--surface-2);
+		border: 1px solid var(--hair);
+		border-radius: 0.875rem;
+	}
+
+	.window-bar {
+		display: flex;
+		align-items: center;
+		gap: 0.4rem;
+		margin: 0;
+		padding: 0.55rem 0.8rem;
+	}
+
+	.window-bar i {
+		width: 0.5rem;
+		height: 0.5rem;
+		background: var(--faint);
+		border-radius: 50%;
+	}
+
+	.window-bar span {
+		flex: 1;
+		min-width: 0;
+		margin-inline: 0.6rem 2.3rem;
+		padding: 0.2rem 0.75rem;
+		overflow: hidden;
+		background: var(--bg);
+		border-radius: 999px;
+		color: var(--fg-muted);
+		font-family: var(--font-mono);
+		font-size: 0.75rem;
+		text-align: center;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+
+	.window :global(img) {
+		display: block;
+		width: 100%;
+		height: auto;
+	}
+
+	.window.shot :global(img) {
+		aspect-ratio: 16 / 10;
+		object-fit: cover;
+		object-position: top left;
+	}
+
+	.note {
+		padding: clamp(1.5rem, 4vw, 2.25rem);
+		background: var(--surface-2);
+		border-radius: 0.875rem;
+	}
+
+	.note p:last-child {
+		margin: 0.9rem 0 0;
+		font-size: 1.05rem;
+		line-height: 1.55;
+	}
+
+	.row-text h3 {
+		margin: 0.9rem 0;
+		font-size: clamp(1.9rem, 4.4vw, 2.75rem);
+		line-height: 1.05;
+	}
+
+	.row-desc {
+		max-width: 29rem;
+		margin: 0;
+		color: var(--fg-muted);
+		line-height: 1.5;
+	}
+
+	.tags {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.4rem;
+		margin: 1.25rem 0 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.tags li {
+		padding: 0.25rem 0.7rem;
+		border: 1px solid var(--hair);
+		border-radius: 999px;
+		font-size: 0.8125rem;
+	}
+
+	.tags a {
+		color: inherit;
+		text-decoration: none;
+	}
+
+	.row-actions {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 1.25rem;
+		margin: 1.6rem 0 0;
+	}
+
+	.text-link {
+		color: var(--fg);
+		font-size: 0.9375rem;
+		font-weight: 500;
+		text-decoration: underline;
+		text-decoration-color: var(--faint);
+		text-decoration-thickness: 1px;
+		text-underline-offset: 0.35em;
+	}
+
+	.text-link:hover {
+		text-decoration-color: currentColor;
+	}
+
+	/* ---- GitHub ---- */
+
+	.big-stats {
+		display: grid;
+		grid-template-columns: repeat(4, minmax(0, 1fr));
+		gap: 2rem 1.25rem;
+		margin: 0;
+		padding-top: clamp(2.5rem, 6vw, 3.25rem);
+	}
+
+	.big-stats > div {
+		display: flex;
+		flex-direction: column-reverse;
+		justify-content: flex-end;
+		gap: 0.6rem;
+	}
+
+	.big-stats dt {
+		color: var(--fg-muted);
+		font-size: 0.8125rem;
+	}
+
+	.big-stats dd {
+		margin: 0;
+		font-family: var(--font-title);
+		font-size: clamp(1.9rem, 4.6vw, 3rem);
+		font-weight: 500;
+		letter-spacing: -0.02em;
+		line-height: 1;
+	}
+
+	.panel {
+		margin-top: 2.75rem;
+		padding: clamp(1rem, 3vw, 1.5rem);
+		border: 1px solid var(--hair);
+		border-radius: 0.875rem;
+	}
+
+	.panel .small {
+		margin-top: 1rem;
+	}
+
+	.empty {
+		padding-top: 2.5rem;
+	}
+
+	.sub-head {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: baseline;
+		justify-content: space-between;
+		gap: 0.5rem 1rem;
+		margin-top: clamp(3rem, 7vw, 4rem);
+		padding-bottom: 0.9rem;
+		border-bottom: 1px solid var(--hair);
+	}
+
+	/* Rows of links: name, a line of context, then where it goes. */
+	.list {
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.list li {
+		border-bottom: 1px solid var(--hair);
+	}
+
+	.list a {
+		display: grid;
+		grid-template-columns: minmax(0, 13.75rem) minmax(0, 1fr) auto auto;
+		align-items: baseline;
+		gap: 1.25rem;
+		padding: 0.95rem 0;
 		color: var(--fg);
 		text-decoration: none;
 	}
 
-	.journey-kicker {
-		margin: 0 0 0.5rem;
-		color: var(--brand);
-		font-size: 0.75rem;
-		font-weight: 700;
-		letter-spacing: 0.14em;
-		text-transform: uppercase;
+	.contact .list a {
+		grid-template-columns: minmax(0, 7rem) minmax(0, 1fr) auto;
 	}
 
-	.journey-teaser h2 {
-		margin: 0 0 0.5rem;
-		font-size: clamp(1.5rem, 3.5vw, 2.2rem);
-		letter-spacing: -0.03em;
-		line-height: 1.15;
+	.list-name {
+		font-weight: 500;
 	}
 
-	.journey-teaser .muted {
-		margin: 0;
-		max-width: 55ch;
+	.list-desc {
+		overflow: hidden;
+		color: var(--fg-muted);
+		text-overflow: ellipsis;
+		white-space: nowrap;
 	}
 
-	.route {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: 0.5rem;
-		margin: 1.5rem 0;
-		padding: 0;
-		list-style: none;
-		font-size: 0.8rem;
-		font-weight: 600;
+	/* The row under the pointer: a line is drawn under it, its text steps aside and its arrow leaves. */
+	.list li {
+		position: relative;
 	}
 
-	.route li {
-		display: flex;
-		align-items: center;
-		gap: 0.5rem;
-	}
-
-	.route li:not(:last-child)::after {
-		content: '→';
-		color: var(--brand);
-	}
-
-	.route li::before {
+	.list li::after {
 		content: '';
-		width: 0.5rem;
-		height: 0.5rem;
-		border-radius: 50%;
-		background: var(--accent);
-		box-shadow: 0 0 8px var(--brand);
+		position: absolute;
+		right: 0;
+		bottom: -1px;
+		left: 0;
+		height: 1px;
+		background: var(--fg);
+		transform: scaleX(0);
+		transform-origin: 0 50%;
 	}
 
-	@media (prefers-reduced-motion: no-preference) {
-		.journey-teaser {
-			transition:
-				transform 0.25s var(--ease),
-				border-color 0.2s;
-		}
-
-		.journey-teaser:hover {
-			border-color: var(--brand);
-			transform: translateY(-2px);
-		}
-	}
-
-	.hero {
-		display: grid;
-		align-content: center;
-		min-height: min(70vh, 40rem);
-		padding-block: 4rem 3rem;
-	}
-
-	.greeting {
-		margin: 0 0 0.5rem;
-		color: var(--fg-muted);
-		font-size: clamp(1.1rem, 2.5vw, 1.35rem);
-	}
-
-	h1 {
-		max-width: 16ch;
-		margin: 0;
-		font-size: clamp(2.6rem, 7.5vw, 4.25rem);
-		font-weight: 800;
-		letter-spacing: -0.04em;
-		line-height: 1.05;
-	}
-
-	.badges {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 0.5rem;
-		margin: 1.75rem 0 0;
-	}
-
-	.card-head,
-	.split-head {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		justify-content: space-between;
-		gap: 0.75rem 1rem;
-	}
-
-	.card-head {
-		margin-bottom: 1.25rem;
-	}
-
-	.card-head h2 {
-		display: flex;
-		align-items: center;
-		gap: 0.6rem;
-		margin: 0;
-		font-size: 1.1rem;
-	}
-
-	.card-head h2 svg {
-		width: 1.15rem;
-		height: 1.15rem;
-		fill: none;
-		stroke: var(--brand);
-		stroke-width: 1.75;
-		stroke-linecap: round;
-		stroke-linejoin: round;
-	}
-
-	.pill {
-		margin: 0;
-		padding: 0.2rem 0.75rem;
-		background: var(--surface-2);
-		border: 1px solid var(--line);
-		border-radius: 0.5rem;
-		color: var(--fg-muted);
-		font-size: 0.8rem;
-	}
-
-	.pill strong {
+	.list a:hover .list-desc,
+	.list a:focus-visible .list-desc {
 		color: var(--fg);
 	}
 
-	.pills {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 0.5rem;
+	@media (prefers-reduced-motion: reduce) {
+		.list a:hover .list-name {
+			text-decoration: underline;
+			text-underline-offset: 0.3em;
+		}
 	}
 
-	.readings {
+	@media (prefers-reduced-motion: no-preference) {
+		.list li::after {
+			transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+		}
+
+		.list li:focus-within::after {
+			transform: scaleX(1);
+		}
+
+		.list-name,
+		.list-desc,
+		.list a > :last-child {
+			transition:
+				transform 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+				color 0.2s ease;
+		}
+
+		.list a:focus-visible .list-name,
+		.list a:focus-visible .list-desc {
+			transform: translateX(0.625rem);
+		}
+
+		.list a:focus-visible > :last-child {
+			transform: translate(0.2rem, -0.2rem);
+		}
+
+		/* Only where there is a pointer that hovers: a tap would leave the row moved. */
+		@media (hover: hover) {
+			.list li:hover::after {
+				transform: scaleX(1);
+			}
+
+			.list a:hover .list-name,
+			.list a:hover .list-desc {
+				transform: translateX(0.625rem);
+			}
+
+			.list a:hover > :last-child {
+				transform: translate(0.2rem, -0.2rem);
+			}
+		}
+
+		/* The rows arrive one after the other. */
+		:global(.fx) [data-reveal] .list li,
+		:global(.fx) .list[data-reveal] li {
+			opacity: 0;
+			transform: translateY(0.75rem);
+		}
+
+		:global(.fx) [data-reveal].in .list li,
+		:global(.fx) .list[data-reveal].in li {
+			opacity: 1;
+			transform: none;
+			transition:
+				opacity 0.6s var(--ease),
+				transform 0.7s var(--ease);
+			transition-delay: calc(var(--row, 0) * 70ms + 120ms);
+		}
+
+		.list li:nth-child(2) {
+			--row: 1;
+		}
+
+		.list li:nth-child(3) {
+			--row: 2;
+		}
+
+		.list li:nth-child(4) {
+			--row: 3;
+		}
+
+		.list li:nth-child(5) {
+			--row: 4;
+		}
+
+		.list li:nth-child(6) {
+			--row: 5;
+		}
+
+		.list li:nth-child(n + 7) {
+			--row: 6;
+		}
+	}
+
+	.facts.plain + .small {
+		margin-top: 0.25rem;
+	}
+
+	/* ---- Pipeline and blog: a line of context, then the rows ---- */
+	.sec-lead {
+		max-width: 34rem;
+		margin: 2rem 0 0;
+		color: var(--fg-muted);
+		line-height: 1.5;
+	}
+
+	.sec-lead + .list {
+		margin-top: 1.75rem;
+		border-top: 1px solid var(--hair);
+	}
+
+	.posts a {
+		grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr) auto auto;
+	}
+
+	.statement {
+		max-width: 18ch;
+		margin: clamp(2.5rem, 6vw, 3.5rem) 0 0;
+		font-family: var(--font-title);
+		font-size: clamp(2rem, 6vw, 3.25rem);
+		font-weight: 500;
+		letter-spacing: -0.02em;
+		line-height: 1.08;
+	}
+
+	.statement + .sec-lead {
+		margin-top: 1.25rem;
+	}
+
+	/* The six stops on one line, in the order the site travels them. A light goes along the line
+	   from the commit to the visitor, one stop at a time. The steps are states, set by
+	   scripts/home.ts: data-at on the line says which stop the light is going to, .lit marks the
+	   stops it has reached and .here the one it has just reached. CSS only moves between states,
+	   so nothing is worked out frame by frame. Without the script, or with reduced motion, there
+	   is no data-at and the whole line is lit. */
+	.track {
+		--node: 0.6875rem;
+		position: relative;
+		margin-top: clamp(2.5rem, 6vw, 3.5rem);
+	}
+
+	.track ol {
 		display: grid;
-		grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
-		gap: 1rem;
+		grid-template-columns: repeat(6, minmax(0, 1fr));
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.track li {
+		position: relative;
+		display: grid;
+		align-content: start;
+		gap: 0.3rem;
+		padding: 2.25rem 1rem 0 0;
+		font-size: 0.875rem;
+	}
+
+	/* --k is how far along the line the light is: 0 at the first stop, 1 at the last. */
+	.rail {
+		--k: 1;
+		position: absolute;
+		top: calc(var(--node) / 2);
+		left: calc(var(--node) / 2);
+		width: calc(100% * 5 / 6);
+		height: 1px;
+		background: var(--line);
+		pointer-events: none;
+	}
+
+	.track[data-at='0'] .rail {
+		--k: 0;
+	}
+
+	.track[data-at='1'] .rail {
+		--k: 0.2;
+	}
+
+	.track[data-at='2'] .rail {
+		--k: 0.4;
+	}
+
+	.track[data-at='3'] .rail {
+		--k: 0.6;
+	}
+
+	.track[data-at='4'] .rail {
+		--k: 0.8;
+	}
+
+	/* The part of the line the light has already travelled. */
+	.rail i {
+		position: absolute;
+		inset: -0.5px 0;
+		background: var(--fg);
+		transform: scaleX(var(--k));
+		transform-origin: 0 50%;
+	}
+
+	/* The light: a runner as long as the line, with the point of light at its far end. It waits
+	   before the line's start and slides over it, so it never reaches past the line's end (that
+	   would widen the page). */
+	.rail b {
+		position: absolute;
+		top: 0;
+		left: -100%;
+		width: 100%;
+		height: 100%;
+		transform: translateX(calc(var(--k) * 100%));
+	}
+
+	.rail b::after {
+		content: '';
+		position: absolute;
+		top: 50%;
+		left: 100%;
+		width: 0.3125rem;
+		height: 0.3125rem;
+		border-radius: 50%;
+		background: var(--fg);
+		box-shadow:
+			0 0 0.5rem 0.1rem color-mix(in srgb, var(--fg) 70%, transparent),
+			0 0 1.5rem 0.4rem color-mix(in srgb, var(--fg) 25%, transparent);
+		translate: -50% -50%;
+	}
+
+	/* Before it starts again the light goes out, and it returns to the first stop unseen. */
+	.track[data-fade] .rail i,
+	.track[data-fade] .rail b {
+		opacity: 0;
+	}
+
+	.track-node {
+		position: absolute;
+		top: 0;
+		left: 0;
+		z-index: 1;
+		width: var(--node);
+		height: var(--node);
+		border-radius: 50%;
+		border: 1px solid var(--fg);
+		background: var(--fg);
+	}
+
+	.track li > .mono,
+	.track .what {
+		color: var(--fg-muted);
+	}
+
+	.track strong {
+		margin-top: 0.4rem;
+		font-size: 1rem;
+		font-weight: 500;
+	}
+
+	/* A stop the light has not reached yet: an empty point and a quieter name, still easy to read. */
+	.track[data-at] li:not(.lit) .track-node {
+		border-color: var(--line);
+		background: var(--bg);
+	}
+
+	.track[data-at] li:not(.lit) strong {
+		color: var(--fg-muted);
+	}
+
+	.track li.here .track-node {
+		box-shadow: 0 0 1.25rem 0.2rem color-mix(in srgb, var(--fg) 45%, transparent);
+		scale: 1.55;
+	}
+
+	@media (prefers-reduced-motion: no-preference) {
+		.rail i,
+		.rail b {
+			transition:
+				transform 0.9s cubic-bezier(0.77, 0, 0.175, 1),
+				opacity 0.5s ease;
+		}
+
+		.track[data-jump] .rail i,
+		.track[data-jump] .rail b {
+			transition: none;
+		}
+
+		.track-node {
+			transition:
+				scale 0.3s cubic-bezier(0.23, 1, 0.32, 1),
+				box-shadow 0.3s ease,
+				background-color 0.3s ease,
+				border-color 0.3s ease;
+		}
+
+		.track strong {
+			transition: color 0.3s ease;
+		}
+	}
+
+	/* ---- Experience ---- */
+
+	.timeline {
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.timeline > li {
+		display: grid;
+		gap: 0.75rem;
+		padding: 1.6rem 0;
+		border-bottom: 1px solid var(--hair);
+	}
+
+	@media (min-width: 48rem) {
+		.timeline > li {
+			grid-template-columns: 16.5rem minmax(0, 1fr);
+		}
+	}
+
+	.when {
+		display: flex;
+		flex-direction: column;
+		align-items: flex-start;
+		gap: 0.5rem;
 		margin: 0;
 	}
 
-	.readings dt {
+	.kind {
+		padding: 0.1rem 0.55rem;
+		background: var(--surface-2);
+		border-radius: 999px;
 		color: var(--fg-muted);
-		font-size: 0.8rem;
+		font-family: var(--font-mono);
+		font-size: 0.75rem;
 	}
 
-	.readings dd {
+	.kind.work {
+		background: var(--fg);
+		color: var(--on-accent);
+	}
+
+	.timeline h3 {
+		font-size: 1.125rem;
+	}
+
+	.role {
 		margin: 0.15rem 0 0;
-	}
-
-	.readings strong {
-		font-size: 1.4rem;
-		font-variant-numeric: tabular-nums;
-		letter-spacing: -0.02em;
-	}
-
-	.note {
-		margin: 1.25rem 0 0;
 		color: var(--fg-muted);
-		font-size: 0.85rem;
 	}
 
-	.profiles {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 0.6rem;
-		margin: 1.25rem 0 0;
+	.timeline ul {
+		display: grid;
+		gap: 0.4rem;
+		max-width: 37rem;
+		margin: 0.85rem 0 0;
 		padding: 0;
 		list-style: none;
+	}
+
+	.timeline ul li {
+		position: relative;
+		padding-left: 1rem;
+		line-height: 1.5;
+	}
+
+	.timeline ul li::before {
+		content: '–';
+		position: absolute;
+		left: 0;
+		color: var(--fg-muted);
+	}
+
+	.split {
+		display: grid;
+		gap: 3rem;
+		margin-top: clamp(3rem, 7vw, 4rem);
+	}
+
+	@media (min-width: 56rem) {
+		.split {
+			grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+			gap: 4rem;
+		}
+	}
+
+	h3.sub {
+		margin-bottom: 1rem;
+	}
+
+	.pairs {
+		display: grid;
+		gap: 0.6rem;
+		margin: 0;
+	}
+
+	.pairs > div {
+		display: grid;
+		grid-template-columns: 9.5rem minmax(0, 1fr);
+		align-items: baseline;
+		gap: 0.75rem;
+	}
+
+	.pairs dd {
+		margin: 0;
+	}
+
+	/* ---- Certificates: one card each, with the issuer's image on top ---- */
+
+	.certs {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 0.75rem;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.certs a {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: 0.5rem;
+		height: 100%;
+		padding: 1.5rem 0.875rem 1.25rem;
+		border-radius: 1rem;
+		background: var(--surface-2);
+		color: var(--fg);
+		text-align: center;
+		text-decoration: none;
+	}
+
+	.certs img {
+		display: block;
+		width: 5.5rem;
+		height: 5.5rem;
+		border-radius: 0.75rem;
+	}
+
+	.certs strong {
+		margin-top: 0.5rem;
+		font-size: 0.9375rem;
+		font-weight: 500;
+		line-height: 1.3;
+		text-wrap: balance;
+	}
+
+	.certs strong + .mono {
+		margin-top: auto;
+		padding-top: 0.25rem;
+	}
+
+	.certs a > .mono:last-child {
+		margin-top: -0.25rem;
+	}
+
+	.certs a:hover,
+	.certs a:focus-visible {
+		background: color-mix(in srgb, var(--fg) 8%, var(--surface-2));
+	}
+
+	@media (prefers-reduced-motion: no-preference) {
+		.certs a {
+			transition:
+				transform 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+				background-color 0.2s ease;
+		}
+
+		.certs a:focus-visible {
+			transform: translateY(-0.2rem);
+		}
+
+		@media (hover: hover) {
+			.certs a:hover {
+				transform: translateY(-0.2rem);
+			}
+		}
+	}
+
+	.cert-all {
+		display: inline-block;
+		margin-top: 1rem;
+		padding-block: 0.5rem;
+		text-decoration: none;
+	}
+
+	/* ---- Contact ---- */
+
+	.contact {
+		padding-bottom: clamp(3rem, 8vw, 5rem);
+	}
+
+	.contact-title {
+		margin: clamp(3.5rem, 10vw, 6rem) 0 0;
+		font-family: var(--font-title);
+		font-size: clamp(2.9rem, 11.5vw, 6rem);
+		font-weight: 500;
+		letter-spacing: -0.03em;
+		line-height: 1;
+		text-align: center;
+	}
+
+	.contact-body {
+		max-width: 26rem;
+		margin: 1.25rem auto 0;
+		color: var(--fg-muted);
+		line-height: 1.5;
+		text-align: center;
+	}
+
+	.mail {
+		display: flex;
+		align-items: center;
+		gap: 0.9rem;
+		width: fit-content;
+		max-width: 100%;
+		margin: 2.25rem auto 0;
+		padding: 0.35rem 0.35rem 0.35rem 1.25rem;
+		border: 1.5px solid var(--fg);
+		border-radius: 999px;
+	}
+
+	.mail :global(a) {
+		min-width: 0;
+		overflow: hidden;
+		color: var(--fg);
+		font-size: clamp(0.95rem, 3.6vw, 1.1875rem);
+		font-weight: 500;
+		text-decoration: none;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+
+	/* Without the copy button the address keeps the same space on both sides. */
+	.mail:has(button[hidden]) {
+		padding: 0.7rem 1.25rem;
+	}
+
+	.mail button {
+		padding: 0.6rem 1.05rem;
+		background: var(--fg);
+		border: 0;
+		border-radius: 999px;
+		color: var(--on-accent);
+		font: inherit;
+		font-size: 0.9375rem;
+		font-weight: 500;
+		cursor: pointer;
+	}
+
+	.mail button[hidden] {
+		display: none;
+	}
+
+	.contact .split {
+		margin-top: clamp(3.5rem, 9vw, 5.5rem);
+	}
+
+	.contact .list {
+		border-top: 1px solid var(--hair);
+	}
+
+	/* ---- Narrow screens ---- */
+
+	@media (max-width: 56rem) {
+		.facts,
+		.big-stats {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+
+		.facts > div:nth-child(odd) {
+			padding-left: 0;
+			border-left: 0;
+		}
+
+		.facts > div:nth-child(n + 3) {
+			border-top: 1px solid var(--hair);
+		}
+
+		.list a {
+			grid-template-columns: minmax(0, 1fr) auto auto;
+		}
+
+		/* On a narrow screen the line stands up and the light goes down it. */
+		.track ol {
+			grid-template-columns: minmax(0, 1fr);
+			grid-auto-rows: 1fr;
+		}
+
+		.track li {
+			grid-template-columns: auto minmax(0, 1fr);
+			align-items: baseline;
+			gap: 0.1rem 0.75rem;
+			padding: 0 0 1.75rem 2rem;
+		}
+
+		.track li:last-child {
+			padding-bottom: 0;
+		}
+
+		.track strong {
+			margin-top: 0;
+		}
+
+		.track .what {
+			grid-column: 2;
+		}
+
+		.track-node {
+			top: 0.3rem;
+		}
+
+		.rail {
+			top: calc(0.3rem + var(--node) / 2);
+			width: 1px;
+			height: calc(100% * 5 / 6);
+		}
+
+		.rail i {
+			inset: 0 -0.5px;
+			transform: scaleY(var(--k));
+			transform-origin: 50% 0;
+		}
+
+		.rail b {
+			top: -100%;
+			left: 0;
+			transform: translateY(calc(var(--k) * 100%));
+		}
+
+		.rail b::after {
+			top: 100%;
+			left: 50%;
+		}
+
+		.sec:not(.contact) .list-desc {
+			display: none;
+		}
+
+		.pairs > div {
+			grid-template-columns: 1fr;
+			gap: 0.1rem;
+		}
 	}
 </style>

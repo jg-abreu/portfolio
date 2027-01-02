@@ -1,18 +1,20 @@
 # Recommendations
 
-The V2 public catalogue has static EN/PT routes at `/en/recommendations/` and `/pt/recommendations/`. It groups selected recommendations into books, courses, videos, setup and tools. Empty categories are omitted. Personal descriptions are plain text, escaped by Astro; videos are links without embedded players.
+The public catalogue has static EN/PT routes at `/en/recommendations/` and `/pt/recommendations/`, with one page per section. Personal descriptions are plain text, escaped by Astro; videos are links without embedded players.
 
-## Build source
+## Source
 
-`npm run recommendations` reads `RECOMMENDATIONS_API_URL`. An unconfigured source produces an empty catalogue. A configured source must respond successfully: an outage, invalid translation, duplicate identifier, unsafe link or invalid image fails the build and preserves the previous JSON snapshot.
+Since v3 the catalogue is a file in the repository, `src/content/recommendations.json`, and the build reads nothing from the API. `src/lib/recommendations.ts` checks the file: an invalid translation, duplicate slug, unsafe link or invalid image name fails the build.
 
-The API contract is schema version 1 with a `recommendations` array. Each publication has `recommendationId`, UUID `revision`, nonnegative `draftVersion`, and `data` containing `slug`, `category`, `imageKey`, optional `googleBooksId`, optional HTTPS `url` (empty string when absent), `displayOrder`, and `en`/`pt` copies. Each copy requires `title`, personal `description` and `imageAlt`. The catalogue is limited to 500 items. A Google Books reference requires category `BOOKS` and an empty `imageKey`; otherwise a local image is required.
+A section has a `slug`, a `kind` (`BOOKS`, `ITEMS` or `LINK`), `en`/`pt` titles and its `items`; a `LINK` section has an HTTPS `url` and no items. Each item has a `slug` and `en`/`pt` copies with `title`, personal `description` and `imageAlt`; `url` (HTTPS) and `subtitle` are optional. A book also needs a `rating` from 0.5 to 5 in half stars, a `bookGroup` (`TECHNICAL` or `NON_TECHNICAL`) and a cover, and may say the language it was read in (`readIn`: `PT` or `EN`). The cover is either `image`, a PNG in `src/assets/recommendations/`, or `googleBooksId`, never both. The catalogue is limited to 500 items.
 
-Uploaded images use SHA-256 content keys ending in `.png`. The build downloads only `/api/recommendation-images/{key}` from the configured API origin, rejects redirects, enforces an 8 MiB limit and verifies the PNG signature and SHA-256. Astro generates optimized local assets. Google Books covers remain at their original provider: the build keeps only the volume reference and emits a lazy-loaded image with attribution and a Google Books link. It does not download or optimize provider covers. Public visitors make no recommendation API requests, but referenced covers and the attribution graphic load from `books.google.com`. Generated local images and the snapshot are Git-ignored.
+Astro generates optimized assets from the local covers. Google Books covers remain at their original provider: the build keeps only the volume reference and emits a lazy-loaded image with attribution and a Google Books link. It does not download or optimize provider covers. Public visitors make no recommendation API requests, but referenced covers and the attribution graphic load from `books.google.com`.
 
-`/recommendation-publications.json` records the publication IDs, revisions and draft versions included in the static build. It does not trigger a deployment.
+## Record: the admin editor, until v3
 
-## Current stage
+The rest of this file records how recommendations were edited and published through the admin, which was removed from the site in v3. The API routes it mentions are still in `api/` until its admin code is removed.
+
+The build used to read the catalogue from the API (`RECOMMENDATIONS_API_URL`) and download uploaded covers from it. The API contract is schema version 1 with a `recommendations` array. Each publication has `recommendationId`, UUID `revision`, nonnegative `draftVersion`, and `data` containing `slug`, `category`, `imageKey`, optional `googleBooksId`, optional HTTPS `url` (empty string when absent), `displayOrder`, and `en`/`pt` copies. Each copy requires `title`, personal `description` and `imageAlt`. The catalogue is limited to 500 items. A Google Books reference requires category `BOOKS` and an empty `imageKey`; otherwise a local image is required.
 
 João confirmed on 2026-11-14 that the initial V2 release should keep the public catalogue empty; he will add his recommendations later. Existing synthetic book/upload exercises remain private test evidence and must not be promoted as his endorsements. Performance and accessibility with the future real covers must be checked when that content is added.
 
@@ -52,4 +54,4 @@ The Portuguese editor was visually reviewed at 360 px: header, single-column fie
 
 Browser workflow update, 2026-11-13: the previously pending Google Books selection/save flow passed in Chrome. The real search displayed editions with author, publisher, date and covers, while disabling editions without covers. The 2008 Clean Code cover was selected and bilingual synthetic text saved in `synthetic-books-browser-test`. Reopening the draft through the API preserved the cover reference and both translations. The test draft was then archived with no selected public copy. A public GET confirmed an empty recommendations catalogue. This was a private integration test, not a personal recommendation or deployment.
 
-`node --test scripts/recommendations.test.ts` checks source and publication validation, unsafe URLs, image paths, hash verification and response bounds. The existing static-build integration test additionally verifies both recommendation locales, optimized local images, escaped personal text, the publication manifest and snapshot preservation after an API failure.
+Today `node --test scripts/recommendations.test.ts` checks the file's validation (unsafe URLs, image names, book rules and duplicates) and that every cover the file names exists, and `scripts/site-build.integration.test.ts` builds the site and verifies both recommendation locales and the optimized local images.

@@ -1,0 +1,117 @@
+---
+// The site's own mascot, made of loose squares. At the top of the home page the squares form the
+// engraving of Mercury; as the page scrolls the figure comes down to the corner and the same squares
+// become a small Mercury (winged helmet with a brim, two eyes, short feet) that follows the visitor
+// from there, saying one line about each section. In the corner a click on it opens the assistant.
+// scripts/mascot.ts draws and drives it; without that script it does not show, and the page keeps
+// the plain picture and the assistant's own button.
+interface Props {
+	/** One line per section, keyed by the section's `data-say`; `hero` is the greeting. */
+	lines: Record<string, string>;
+	/** Accessible name while it is at the top of the page. */
+	labelTop: string;
+	/** Accessible name once it is in the corner, where it opens the assistant. */
+	labelDock: string;
+	/** The engraving the squares are read from, for the dark and for the light page. */
+	dark: string;
+	light: string;
+}
+
+const { lines, labelTop, labelDock, dark, light } = Astro.props;
+---
+
+<button class="buddy" type="button" data-buddy data-lines={JSON.stringify(lines)} data-label-top={labelTop} data-label-dock={labelDock} data-dark={dark} data-light={light} hidden>
+	<canvas aria-hidden="true"></canvas>
+</button>
+<p class="line" data-buddy-line aria-hidden="true"></p>
+
+<script>
+	import '../scripts/mascot';
+</script>
+
+<style>
+	/* The script sizes it and moves it with a transform, from the hero to the corner. */
+	.buddy {
+		position: fixed;
+		top: 0;
+		left: 0;
+		z-index: 9;
+		padding: 0;
+		background: none;
+		border: 0;
+		border-radius: 28%;
+		cursor: pointer;
+		transform-origin: 0 0;
+		will-change: transform;
+		-webkit-tap-highlight-color: transparent;
+	}
+
+	.buddy[hidden] {
+		display: none;
+	}
+
+	.buddy:focus-visible {
+		outline: 2px solid var(--fg);
+		outline-offset: 6px;
+	}
+
+	.buddy canvas {
+		position: absolute;
+		pointer-events: none;
+	}
+
+	/* What it says, to the left of where it rests in the corner. */
+	.line {
+		position: fixed;
+		right: calc(1.25rem + 64px + 0.75rem);
+		bottom: calc(1.25rem + 0.75rem);
+		z-index: 9;
+		width: max-content;
+		max-width: min(15rem, calc(100vw - 64px - 3.25rem));
+		margin: 0;
+		padding: 0.55rem 0.8rem;
+		background: var(--bg);
+		border: 1px solid color-mix(in srgb, var(--fg) 22%, transparent);
+		border-radius: 0.875rem 0.875rem 0.2rem 0.875rem;
+		color: var(--fg);
+		font-size: 0.8125rem;
+		line-height: 1.4;
+		opacity: 0;
+		pointer-events: none;
+		visibility: hidden;
+	}
+
+	.line.on {
+		opacity: 1;
+		visibility: visible;
+	}
+
+	@media (max-width: 640px) {
+		.line {
+			right: calc(1.25rem + 56px + 0.6rem);
+			bottom: calc(1.25rem + 0.5rem);
+			max-width: calc(100vw - 56px - 2.75rem);
+		}
+	}
+
+	@media (prefers-reduced-motion: no-preference) {
+		.line {
+			transform: translateX(0.4rem);
+			transition:
+				opacity 0.25s,
+				transform 0.25s var(--ease),
+				visibility 0.25s;
+		}
+
+		.line.on {
+			transform: none;
+		}
+	}
+
+	@media print {
+		.buddy,
+		.line {
+			display: none;
+		}
+	}
+</style>

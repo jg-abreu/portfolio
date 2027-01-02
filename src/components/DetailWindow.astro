@@ -1,0 +1,136 @@
+---
+// A window over the home page for what used to be a page of its own: a project, a plugin, an
+// article, the pipeline's stages. The site is one page, so these open
+// here instead of taking the visitor away.
+//
+// The link that opens a window carries `data-detail-open` with the window's id and keeps the page
+// with the same content as its href (see scripts/detail-window.ts, which opens and closes them).
+interface Props {
+	/** Also the fragment the address gets while the window is open. */
+	id: string;
+	/** The window's accessible name: what it shows. */
+	label: string;
+	/** Name of the close button. */
+	close: string;
+	/** For long reading: a narrower column. */
+	narrow?: boolean;
+}
+
+const { id, label, close, narrow = false } = Astro.props;
+---
+
+<dialog class:list={['detail', { narrow }]} id={id} aria-label={label} data-detail>
+	<button class="detail-close" type="button" aria-label={close} data-detail-close>×</button>
+	<!-- Takes the focus when the window opens, so that the keyboard scrolls what it shows. -->
+	<div class="detail-scroll" tabindex="-1" data-detail-scroll>
+		<slot />
+	</div>
+</dialog>
+
+<script>
+	import '../scripts/detail-window';
+</script>
+
+<style>
+	.detail {
+		width: min(66rem, calc(100vw - 1.5rem));
+		max-width: none;
+		height: calc(100dvh - 1.5rem);
+		max-height: none;
+		margin: auto;
+		padding: 0;
+		overflow: hidden;
+		background: var(--bg);
+		border: 1px solid var(--line);
+		border-radius: 1.5rem;
+		color: var(--fg);
+	}
+
+	.detail.narrow {
+		width: min(52rem, calc(100vw - 1.5rem));
+	}
+
+	.detail::backdrop {
+		background: color-mix(in srgb, #000 68%, transparent);
+	}
+
+	.detail-scroll {
+		box-sizing: border-box;
+		height: 100%;
+		padding: clamp(1.25rem, 4vw, 2.75rem);
+		padding-top: clamp(3.5rem, 6vw, 4rem);
+		overflow-y: auto;
+		overscroll-behavior: contain;
+		/* Where a link to a place in the window lands: clear of the close button. */
+		scroll-padding-top: 1.5rem;
+	}
+
+	/* Focus put there by the script, not reached with Tab: nothing to point out. */
+	.detail:focus,
+	.detail-scroll:focus {
+		outline: 0;
+	}
+
+	.detail-close {
+		position: absolute;
+		top: 0.875rem;
+		right: 0.875rem;
+		z-index: 2;
+		width: 2.75rem;
+		height: 2.75rem;
+		background: var(--surface-2);
+		border: 0;
+		border-radius: 50%;
+		color: var(--fg);
+		font: inherit;
+		font-size: 1.35rem;
+		line-height: 1;
+		cursor: pointer;
+	}
+
+	@media (max-width: 40rem) {
+		.detail {
+			width: calc(100vw - 0.75rem);
+			height: calc(100dvh - 0.75rem);
+			border-radius: 1.25rem;
+		}
+	}
+
+	@media (prefers-reduced-motion: no-preference) {
+		.detail[open] {
+			animation: detail-in 0.32s cubic-bezier(0.2, 0.8, 0.2, 1);
+		}
+
+		.detail[open]::backdrop {
+			animation: detail-dim 0.25s ease-out;
+		}
+	}
+
+	@keyframes detail-in {
+		from {
+			opacity: 0;
+			transform: translateY(1.25rem) scale(0.97);
+		}
+	}
+
+	@keyframes detail-dim {
+		from {
+			opacity: 0;
+		}
+	}
+
+	/* The page behind a window does not scroll, and keeps its width without its scrollbar. */
+	:global(html.detail-open) {
+		overflow: hidden;
+	}
+
+	:global(html.detail-open body) {
+		padding-right: var(--detail-gap, 0px);
+	}
+
+	@media print {
+		.detail {
+			display: none !important;
+		}
+	}
+</style>

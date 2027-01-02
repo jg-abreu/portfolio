@@ -1,0 +1,35 @@
+{
+  "sections": [
+    {
+      "slug": "books",
+      "kind": "BOOKS",
+      "en": {
+        "title": "Books"
+      },
+      "pt": {
+        "title": "Livros"
+      },
+      "items": [
+        {
+          "slug": "os-segredos-da-mente-milionaria",
+          "image": "os-segredos-da-mente-milionaria.png",
+          "url": "https://www.amazon.com.br/segredos-mente-milion%C3%A1ria-Harv-Eker/dp/8575422391/ref=tmm_pap_swatch_0?_encoding=UTF8&dib_tag=se&dib=eyJ2IjoiMSJ9.yK6XByU53boUTPtBVTBIY_jt5J2K49cF4Rss-3c7wZ-z9dCGpUhtGFFnzxqsjnBSR5nknwH2ksmXjEAi0D2rarTaeZ2lZpqlgn7NI9DqEjaH-aTHKEn2KRi6K6qs2a6uMCCWPLgN7Q4UThpXDyUf1p_gJoBdA4hJiRZw11RbDiBueo6AOoIr9DqJx45XrrUDfrY7jca_NzB3Kd4JqlI0Pz5ImTU7rkYdwId1cG5IVnBmaiFuV4n-X1bhqPbb4bxo4yX1f38BkptMYHbJQ7HMKpcGosFtGIvlj8DLekvM0VM.a0snM2VTvjkcTyCO0VSDYRs7L38Ut887nAPMiK6zjtw&qid=1794933902&sr=8-3",
+          "rating": 4.5,
+          "bookGroup": "NON_TECHNICAL",
+          "readIn": "PT",
+          "subtitle": "T. Harv Eker",
+          "en": {
+            "title": "Os segredos da mente milionária",
+            "description": "It changed the way I see money. This book made me notice beliefs about money I didn’t know I had, and it gave me practical tips for organizing my finances. Highly recommend!",
+            "imageAlt": "Cover of Os segredos da mente milionária"
+          },
+          "pt": {
+            "title": "Os segredos da mente milionária",
+            "description": "Mudou minha forma de ver o dinheiro. O livro me fez perceber crenças sobre dinheiro que eu nem sabia que tinha e me deu dicas práticas para organizar minhas finanças. Recomendo!",
+            "imageAlt": "Capa de Os segredos da mente milionária"
+          }
+        }
+      ]
+    }
+  ]
+}

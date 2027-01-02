@@ -1,9 +1,8 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { emptyRecommendations, parseRecommendationSnapshot, type RecommendationSnapshot } from './recommendations';
+import { parseRecommendations, type Recommendations } from './recommendations';
 
-export function getRecommendations(): RecommendationSnapshot {
-  const source = join(process.cwd(), 'src/data/recommendations.json');
-  if (!existsSync(source)) return emptyRecommendations();
-  return parseRecommendationSnapshot(JSON.parse(readFileSync(source, 'utf8')));
+/** The recommendations in src/content/recommendations.json; a mistake in the file fails the build. */
+export function getRecommendations(): Recommendations {
+  return parseRecommendations(JSON.parse(readFileSync(join(process.cwd(), 'src/content/recommendations.json'), 'utf8')));
 }
